@@ -1,0 +1,415 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0BA0A1A432173F681BA2E680 /* XunJiPlusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A587BEEE99356DD65E0976F /* XunJiPlusApp.swift */; };
+		17127D1165C26C9426F113A5 /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B03559E0367E08E909755B3 /* SampleData.swift */; };
+		1F91A7826381F479A94F3FF6 /* AICoachModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ACFC8386DF8E09492A7258 /* AICoachModels.swift */; };
+		0F9B84CA91F21A57FDC95FAD /* BodyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 938FBB72BB67243664D84974 /* BodyModels.swift */; };
+		529A8EBAE9F5FBF52DEF139C /* DietModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F215CFAE349CDBDA9FB2D1B /* DietModels.swift */; };
+		5A3FCCC21FAAC21DB0C6DC2B /* WorkoutModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 788B8C3E886413E75583E697 /* WorkoutModels.swift */; };
+		E99998F6C5751F9ED9300696 /* PoseAnalyzerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA84261A283EAFFECE6BD3A /* PoseAnalyzerService.swift */; };
+		14D60F790F57E01341C33F3D /* ReadinessMLEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92218D5A1B05EAFCA76E91C /* ReadinessMLEngine.swift */; };
+		0DE10D1EC763563876A750AC /* VoiceCoachService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 188292C9CBA082E0004850E8 /* VoiceCoachService.swift */; };
+		B9D9A5B6786177A3343B662E /* WorkoutCardRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA807CAE35057B2982DDA861 /* WorkoutCardRenderer.swift */; };
+		B20510D46089A1B5E1309D18 /* ZhipuAIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C45F6026B464E7826BAF6F /* ZhipuAIService.swift */; };
+		5B2D7578F6B3844F72238E96 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F5A44B782438C70F5E0CC9 /* AppTheme.swift */; };
+		5F026D9D6E5CFF4370B0150D /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99A1CE12187DD9D74C61C9CB /* AppStore.swift */; };
+		77593201FDD40F7C40B6B030 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68ABBBA3718C0BB762BCA03D /* ContentView.swift */; };
+		2EAD850EC2F33A13F8B62195 /* BodyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8E055D1D8DC7FC72E321E9A /* BodyView.swift */; };
+		3AA560644B48583C945331F1 /* MuscleHeatmapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9056AB46CE12E700F9E449 /* MuscleHeatmapView.swift */; };
+		EFD310111A0E0737F7339E2C /* TrendChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF70B09ABE87DF4D54CCAE2C /* TrendChartsView.swift */; };
+		E88F87381E23C8367800B0D4 /* VoiceCapsuleOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEC8FB230E92638BDF9770F /* VoiceCapsuleOverlay.swift */; };
+		3D52C2E9FD5D624325B117E7 /* DietView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 943A777876E55952F860A8CA /* DietView.swift */; };
+		7DE287ABA7CDCDB06FF17FF9 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53578D541B5B202DA37E8EF /* SettingsView.swift */; };
+		ECE56E24442B520326F1326E /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5BAA271CB38A257137A7012 /* TodayView.swift */; };
+		3F511A97066683F537588892 /* FormCheckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D84A9E90BA8384915236752 /* FormCheckView.swift */; };
+		4125761D545FA07CD52599BA /* TrainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1F4B204E1FA7A6350BBD22 /* TrainView.swift */; };
+		A6070B9CF28E71610AA267AE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 59DAA59D477A91E75E0468AF /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		FB3E3A57A5A3BE7CB8348097 /* XunJiPlus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = XunJiPlus.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3A587BEEE99356DD65E0976F /* XunJiPlusApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XunJiPlusApp.swift; sourceTree = "<group>"; };
+		6B03559E0367E08E909755B3 /* SampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleData.swift; sourceTree = "<group>"; };
+		B1ACFC8386DF8E09492A7258 /* AICoachModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AICoachModels.swift; sourceTree = "<group>"; };
+		938FBB72BB67243664D84974 /* BodyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyModels.swift; sourceTree = "<group>"; };
+		9F215CFAE349CDBDA9FB2D1B /* DietModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DietModels.swift; sourceTree = "<group>"; };
+		788B8C3E886413E75583E697 /* WorkoutModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutModels.swift; sourceTree = "<group>"; };
+		AAA84261A283EAFFECE6BD3A /* PoseAnalyzerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoseAnalyzerService.swift; sourceTree = "<group>"; };
+		B92218D5A1B05EAFCA76E91C /* ReadinessMLEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadinessMLEngine.swift; sourceTree = "<group>"; };
+		188292C9CBA082E0004850E8 /* VoiceCoachService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCoachService.swift; sourceTree = "<group>"; };
+		DA807CAE35057B2982DDA861 /* WorkoutCardRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCardRenderer.swift; sourceTree = "<group>"; };
+		C0C45F6026B464E7826BAF6F /* ZhipuAIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZhipuAIService.swift; sourceTree = "<group>"; };
+		91F5A44B782438C70F5E0CC9 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
+		99A1CE12187DD9D74C61C9CB /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		68ABBBA3718C0BB762BCA03D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A8E055D1D8DC7FC72E321E9A /* BodyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyView.swift; sourceTree = "<group>"; };
+		4F9056AB46CE12E700F9E449 /* MuscleHeatmapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscleHeatmapView.swift; sourceTree = "<group>"; };
+		BF70B09ABE87DF4D54CCAE2C /* TrendChartsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendChartsView.swift; sourceTree = "<group>"; };
+		2CEC8FB230E92638BDF9770F /* VoiceCapsuleOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCapsuleOverlay.swift; sourceTree = "<group>"; };
+		943A777876E55952F860A8CA /* DietView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DietView.swift; sourceTree = "<group>"; };
+		C53578D541B5B202DA37E8EF /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		D5BAA271CB38A257137A7012 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		5D84A9E90BA8384915236752 /* FormCheckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormCheckView.swift; sourceTree = "<group>"; };
+		8A1F4B204E1FA7A6350BBD22 /* TrainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainView.swift; sourceTree = "<group>"; };
+		59DAA59D477A91E75E0468AF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		770C5B730A8FBE3C009C5372 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		424153ED3CD079DB4DB459AF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		8D3FC6DB5D0827F168A73277 = {
+			isa = PBXGroup;
+			children = (
+				3AC62167C36C316CAFA446E9 /* XunJiPlus */,
+				1BADDC1D73C1A20F347483E1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		1BADDC1D73C1A20F347483E1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FB3E3A57A5A3BE7CB8348097 /* XunJiPlus.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		3AC62167C36C316CAFA446E9 /* XunJiPlus */ = {
+			isa = PBXGroup;
+			children = (
+				6D073E8790EA5B8BEFB0DD4C /* Data */,
+				A1C86A29E589D48EC70B6A32 /* Models */,
+				609874F33224C0C09F1FEE42 /* Services */,
+				30E55226AA05E8C3B80D9DCF /* Theme */,
+				8C82CBDAB62AC804C92AACD0 /* ViewModels */,
+				38DF21AEF4612506D6BE5CBE /* Views */,
+				3A587BEEE99356DD65E0976F /* XunJiPlusApp.swift */,
+				59DAA59D477A91E75E0468AF /* Assets.xcassets */,
+				770C5B730A8FBE3C009C5372 /* Info.plist */,
+			);
+			path = XunJiPlus;
+			sourceTree = "<group>";
+		};
+		6D073E8790EA5B8BEFB0DD4C /* Data */ = {
+			isa = PBXGroup;
+			children = (
+				6B03559E0367E08E909755B3 /* SampleData.swift */,
+			);
+			path = Data;
+			sourceTree = "<group>";
+		};
+		A1C86A29E589D48EC70B6A32 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B1ACFC8386DF8E09492A7258 /* AICoachModels.swift */,
+				938FBB72BB67243664D84974 /* BodyModels.swift */,
+				9F215CFAE349CDBDA9FB2D1B /* DietModels.swift */,
+				788B8C3E886413E75583E697 /* WorkoutModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		609874F33224C0C09F1FEE42 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				AAA84261A283EAFFECE6BD3A /* PoseAnalyzerService.swift */,
+				B92218D5A1B05EAFCA76E91C /* ReadinessMLEngine.swift */,
+				188292C9CBA082E0004850E8 /* VoiceCoachService.swift */,
+				DA807CAE35057B2982DDA861 /* WorkoutCardRenderer.swift */,
+				C0C45F6026B464E7826BAF6F /* ZhipuAIService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		30E55226AA05E8C3B80D9DCF /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				91F5A44B782438C70F5E0CC9 /* AppTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		8C82CBDAB62AC804C92AACD0 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				99A1CE12187DD9D74C61C9CB /* AppStore.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		38DF21AEF4612506D6BE5CBE /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				D5144D5A0A89E5A1088419E0 /* Body */,
+				950A2D373B2809B658DC7F2E /* Components */,
+				894430E9B7E29BE5C5EF9E32 /* Diet */,
+				0D7626413CCF860C82715CA5 /* Settings */,
+				4004A57FDF1E3774204D50AA /* Today */,
+				DA384E121819941194CE4634 /* Train */,
+				68ABBBA3718C0BB762BCA03D /* ContentView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		D5144D5A0A89E5A1088419E0 /* Body */ = {
+			isa = PBXGroup;
+			children = (
+				A8E055D1D8DC7FC72E321E9A /* BodyView.swift */,
+				4F9056AB46CE12E700F9E449 /* MuscleHeatmapView.swift */,
+				BF70B09ABE87DF4D54CCAE2C /* TrendChartsView.swift */,
+			);
+			path = Body;
+			sourceTree = "<group>";
+		};
+		950A2D373B2809B658DC7F2E /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				2CEC8FB230E92638BDF9770F /* VoiceCapsuleOverlay.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		894430E9B7E29BE5C5EF9E32 /* Diet */ = {
+			isa = PBXGroup;
+			children = (
+				943A777876E55952F860A8CA /* DietView.swift */,
+			);
+			path = Diet;
+			sourceTree = "<group>";
+		};
+		0D7626413CCF860C82715CA5 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				C53578D541B5B202DA37E8EF /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		4004A57FDF1E3774204D50AA /* Today */ = {
+			isa = PBXGroup;
+			children = (
+				D5BAA271CB38A257137A7012 /* TodayView.swift */,
+			);
+			path = Today;
+			sourceTree = "<group>";
+		};
+		DA384E121819941194CE4634 /* Train */ = {
+			isa = PBXGroup;
+			children = (
+				5D84A9E90BA8384915236752 /* FormCheckView.swift */,
+				8A1F4B204E1FA7A6350BBD22 /* TrainView.swift */,
+			);
+			path = Train;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		860C6DBEB959B6F81597A154 /* XunJiPlus */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 95A362075B7A2D1165F8FC2D /* Build configuration list for PBXNativeTarget "XunJiPlus" */;
+			buildPhases = (
+				7A70D71C385290AF96BF1031 /* Sources */,
+				424153ED3CD079DB4DB459AF /* Frameworks */,
+				285BB1C1430063331E9F5DD0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = XunJiPlus;
+			productName = XunJiPlus;
+			productReference = FB3E3A57A5A3BE7CB8348097 /* XunJiPlus.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+			};
+			buildConfigurationList = 646A4946FF1CF7845FB33E46 /* Build configuration list for PBXProject "XunJiPlus" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh_CN;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				zh_CN,
+				Base,
+			);
+			mainGroup = 8D3FC6DB5D0827F168A73277;
+			productRefGroup = 1BADDC1D73C1A20F347483E1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				860C6DBEB959B6F81597A154 /* XunJiPlus */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		285BB1C1430063331E9F5DD0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A6070B9CF28E71610AA267AE /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7A70D71C385290AF96BF1031 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0BA0A1A432173F681BA2E680 /* XunJiPlusApp.swift in Sources */,
+				17127D1165C26C9426F113A5 /* SampleData.swift in Sources */,
+				1F91A7826381F479A94F3FF6 /* AICoachModels.swift in Sources */,
+				0F9B84CA91F21A57FDC95FAD /* BodyModels.swift in Sources */,
+				529A8EBAE9F5FBF52DEF139C /* DietModels.swift in Sources */,
+				5A3FCCC21FAAC21DB0C6DC2B /* WorkoutModels.swift in Sources */,
+				E99998F6C5751F9ED9300696 /* PoseAnalyzerService.swift in Sources */,
+				14D60F790F57E01341C33F3D /* ReadinessMLEngine.swift in Sources */,
+				0DE10D1EC763563876A750AC /* VoiceCoachService.swift in Sources */,
+				B9D9A5B6786177A3343B662E /* WorkoutCardRenderer.swift in Sources */,
+				B20510D46089A1B5E1309D18 /* ZhipuAIService.swift in Sources */,
+				5B2D7578F6B3844F72238E96 /* AppTheme.swift in Sources */,
+				5F026D9D6E5CFF4370B0150D /* AppStore.swift in Sources */,
+				77593201FDD40F7C40B6B030 /* ContentView.swift in Sources */,
+				2EAD850EC2F33A13F8B62195 /* BodyView.swift in Sources */,
+				3AA560644B48583C945331F1 /* MuscleHeatmapView.swift in Sources */,
+				EFD310111A0E0737F7339E2C /* TrendChartsView.swift in Sources */,
+				E88F87381E23C8367800B0D4 /* VoiceCapsuleOverlay.swift in Sources */,
+				3D52C2E9FD5D624325B117E7 /* DietView.swift in Sources */,
+				7DE287ABA7CDCDB06FF17FF9 /* SettingsView.swift in Sources */,
+				ECE56E24442B520326F1326E /* TodayView.swift in Sources */,
+				3F511A97066683F537588892 /* FormCheckView.swift in Sources */,
+				4125761D545FA07CD52599BA /* TrainView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		969595A508627F35A110362C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		4C95F91A6D5CD87BB5DB8FDD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A3FD2624D90AA76C1E18FB70 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = XunJiPlus/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xunjiplus.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1";
+			};
+			name = Debug;
+		};
+		CB4CAEBFF1A865FD02635BC0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = XunJiPlus/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.xunjiplus.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		646A4946FF1CF7845FB33E46 /* Build configuration list for PBXProject "XunJiPlus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				969595A508627F35A110362C /* Debug */,
+				4C95F91A6D5CD87BB5DB8FDD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		95A362075B7A2D1165F8FC2D /* Build configuration list for PBXNativeTarget "XunJiPlus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A3FD2624D90AA76C1E18FB70 /* Debug */,
+				CB4CAEBFF1A865FD02635BC0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

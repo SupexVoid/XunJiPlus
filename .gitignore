@@ -1,0 +1,35 @@
+# macOS & Xcode
+.DS_Store
+*.xcuserdata
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+DerivedData/
+build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.moved-aside
+*.hmap
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Secrets (never commit real API keys)
+*.xcconfig.local
+.env
+Secrets.plist
+
+# Python / ML scratch
+__pycache__/
+*.pyc
+.venv/
