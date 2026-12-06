@@ -4,17 +4,17 @@ struct ContentView: View {
     @EnvironmentObject var store: AppStore
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        ZStack(alignment: .top) {
             TabView(selection: $store.selectedTab) {
                 TodayView()
                     .tabItem {
-                        Label("今日", systemImage: "sparkles")
+                        Label("今日", systemImage: "house")
                     }
                     .tag(0)
 
                 TrainView()
                     .tabItem {
-                        Label("开练", systemImage: "dumbbell.fill")
+                        Label("训练", systemImage: "dumbbell")
                     }
                     .tag(1)
 
@@ -26,57 +26,31 @@ struct ContentView: View {
 
                 BodyView()
                     .tabItem {
-                        Label("身体", systemImage: "figure.stand")
+                        Label("统计", systemImage: "chart.bar.doc.horizontal")
                     }
                     .tag(3)
             }
-            .tint(AppTheme.mint)
+            .tint(AppTheme.ink)
 
-            // Global Floating AI Voice Capsule (#5 Core Interaction)
-            VStack(spacing: 10) {
-                if store.showPRBanner {
-                    HStack(spacing: 10) {
-                        Image(systemName: "trophy.fill")
-                            .foregroundStyle(AppTheme.amber)
-                        Text(store.prBannerText)
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.white)
-                            .lineLimit(2)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .background(
-                        Capsule()
-                            .fill(AppTheme.cardElevated)
-                            .overlay(Capsule().stroke(AppTheme.amber.opacity(0.7), lineWidth: 1.5))
-                            .shadow(color: AppTheme.amber.opacity(0.35), radius: 14, y: 4)
-                    )
-                    .transition(.move(edge: .top).combined(with: .opacity))
+            if store.showPRBanner {
+                HStack(spacing: 8) {
+                    Image(systemName: "trophy.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.accent)
+                    Text(store.prBannerText)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
                 }
-
-                HStack {
-                    Spacer()
-                    Button {
-                        store.isVoiceSheetPresented = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "waveform.and.mic")
-                                .font(.system(size: 16, weight: .bold))
-                            Text("一句话 AI 记")
-                                .font(.system(size: 14, weight: .bold))
-                        }
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 12)
-                        .background(
-                            Capsule()
-                                .fill(AppTheme.heroGradient)
-                                .shadow(color: AppTheme.mint.opacity(0.45), radius: 14, y: 5)
-                        )
-                    }
-                    .padding(.trailing, 18)
-                    .padding(.bottom, 62)
-                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(
+                    Capsule()
+                        .fill(AppTheme.card)
+                        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+                )
+                .overlay(Capsule().stroke(AppTheme.border, lineWidth: 0.8))
+                .padding(.top, 12)
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
         .sheet(isPresented: $store.isVoiceSheetPresented) {

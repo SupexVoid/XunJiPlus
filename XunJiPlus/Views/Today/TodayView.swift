@@ -1,7 +1,16 @@
 import SwiftUI
 
+/// Minimalist, breathing-room Home Screen (Less is More).
 struct TodayView: View {
     @EnvironmentObject var store: AppStore
+    @State private var showReadinessDetail: Bool = false
+
+    private var formattedDate: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "M月d日 · EEEE"
+        return f.string(from: Date())
+    }
 
     var body: some View {
         NavigationStack {
@@ -9,302 +18,268 @@ struct TodayView: View {
                 AppTheme.bg.ignoresSafeArea()
 
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 24) {
                         headerRow
-                        readinessCard
-                        antiQuitRescueBar
-                        todayPlanCard
-                        quickStatsGrid
+                        heroWorkoutCard
+                        minimalMetricsRow
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 108)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 14)
+                    .padding(.bottom, 40)
                 }
             }
             .navigationBarHidden(true)
+            .sheet(isPresented: $showReadinessDetail) {
+                readinessSheet
+                    .presentationDetents([.medium])
+                    .presentationDragIndicator(.visible)
+            }
         }
     }
 
+    // MARK: - Clean Header
     private var headerRow: some View {
-        HStack {
+        HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("训记Plus · AI 私教")
-                    .font(.caption.bold())
-                    .foregroundStyle(AppTheme.mint)
-                Text("嗨，\(store.userName)，今天稳步变强")
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
+                Text(formattedDate)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
+                Text("训记Plus")
+                    .font(.system(size: 32, weight: .bold))
+                    .foregroundStyle(AppTheme.textPrimary)
             }
             Spacer()
-            HStack(spacing: 10) {
-                HStack(spacing: 4) {
-                    Image(systemName: "flame.fill")
-                        .foregroundStyle(AppTheme.coral)
-                    Text("\(store.streakDays)天")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.white)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(AppTheme.cardElevated))
+            HStack(spacing: 12) {
+                Text("连续 \(store.streakDays) 天")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(AppTheme.card))
 
                 Button {
                     store.isSettingsPresented = true
                 } label: {
-                    Image(systemName: "gearshape.fill")
-                        .font(.body)
-                        .foregroundStyle(.white)
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(AppTheme.textPrimary)
                         .frame(width: 36, height: 36)
-                        .background(Circle().fill(AppTheme.cardElevated))
+                        .background(Circle().fill(AppTheme.card))
                 }
             }
         }
     }
 
-    // MARK: - #3 Readiness & Overtraining Prevention Card
-    private var readinessCard: some View {
-        let r = store.readinessAssessment
-        let ringColor: Color = r.score < 65 ? AppTheme.coral : (r.score < 80 ? AppTheme.amber : AppTheme.mint)
-
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 16) {
-                ZStack {
-                    CircularProgressRing(progress: Double(r.score) / 100.0, color: ringColor, lineWidth: 9)
-                        .frame(width: 72, height: 72)
-                    VStack(spacing: 0) {
-                        Text("\(r.score)")
-                            .font(.system(size: 24, weight: .black, design: .rounded))
-                            .foregroundStyle(.white)
-                        Text("准备度")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 6) {
-                        Text(r.statusTitle)
-                            .font(.headline)
-                            .foregroundStyle(ringColor)
-                        Spacer()
-                        Text("风险 \(r.overtrainingRiskPercent)%")
-                            .font(.caption2.bold())
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(ringColor.opacity(0.18)))
-                            .foregroundStyle(ringColor)
-                    }
-
-                    Text(r.recommendation)
-                        .font(.caption)
-                        .foregroundStyle(Color.white.opacity(0.84))
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text("引擎：\(r.modelSource)")
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-            }
-
-            if let warning = r.warningMessage {
-                HStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.shield.fill")
-                        .foregroundStyle(AppTheme.amber)
-                    Text(warning)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(AppTheme.amber)
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(AppTheme.amber.opacity(0.12)))
-            }
-        }
-        .glassCard(highlightBorder: r.score < 65 ? AppTheme.coral.opacity(0.55) : nil)
-    }
-
-    // MARK: - #4 Anti-Quit Emotional Rescue Bar
-    private var antiQuitRescueBar: some View {
-        HStack(spacing: 12) {
-            Image(systemName: store.todayPlan.isRescueMode ? "heart.fill" : "battery.25")
-                .font(.title3)
-                .foregroundStyle(store.todayPlan.isRescueMode ? AppTheme.mint : AppTheme.coral)
-                .frame(width: 40, height: 40)
-                .background(Circle().fill((store.todayPlan.isRescueMode ? AppTheme.mint : AppTheme.coral).opacity(0.15)))
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(store.todayPlan.isRescueMode ? "已开启「12 分钟保底急救模式」" : "今天太累 / 状态差不想练？")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.white)
-                Text(store.todayPlan.isRescueMode ? "不硬卷也不断卡，练完拉伸就算你赢" : "一键无痛降级为 12 分钟微训练，保住连胜火苗")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
-            }
-            Spacer()
-
-            Button {
-                Task {
-                    if store.todayPlan.isRescueMode {
-                        await store.regenerateSmartPlan()
-                    } else {
-                        await store.triggerAntiQuitRescueMode()
-                    }
-                }
-            } label: {
-                Text(store.todayPlan.isRescueMode ? "恢复原计划" : "急救保底")
-                    .font(.caption.bold())
-                    .foregroundStyle(store.todayPlan.isRescueMode ? .white : .black)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(
-                        Capsule().fill(store.todayPlan.isRescueMode ? AnyShapeStyle(AppTheme.cardElevated) : AnyShapeStyle(AppTheme.fireGradient))
+    // MARK: - Editorial Hero Workout Card
+    private var heroWorkoutCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Editorial black-and-white fitness cover photo
+            ZStack(alignment: .bottomLeading) {
+                Image("HeroWorkout")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(height: 196)
+                    .clipped()
+                    .overlay(
+                        LinearGradient(
+                            colors: [.clear, .black.opacity(0.68)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
                     )
-            }
-            .disabled(store.isRefreshingPlan)
-        }
-        .glassCard(cornerRadius: 18)
-    }
 
-    // MARK: - Today's AI Plan Card
-    private var todayPlanCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(store.todayPlan.title)
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                    }
-                    Text("\(store.todayPlan.subtitle) · 约 \(store.todayPlan.estimatedMinutes) 分钟")
+                    Text(store.todayPlan.isRescueMode ? "轻量恢复" : "今日计划")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.78))
+                    Text(store.todayPlan.title)
+                        .font(.title2.bold())
+                        .foregroundStyle(.white)
+                    Text("\(store.todayPlan.items.count) 个动作 · 约 \(store.todayPlan.estimatedMinutes) 分钟")
                         .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(.white.opacity(0.8))
                 }
-                Spacer()
-                Button {
-                    Task { await store.regenerateSmartPlan() }
-                } label: {
-                    if store.isRefreshingPlan {
-                        ProgressView().tint(AppTheme.mint)
-                    } else {
-                        Label("AI 重排", systemImage: "wand.and.stars")
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.mint)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(AppTheme.mint.opacity(0.15)))
+                .padding(20)
+            }
+
+            // Quiet exercise list + single primary CTA
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(spacing: 10) {
+                    ForEach(store.todayPlan.items) { item in
+                        HStack {
+                            Text(item.exerciseName)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(AppTheme.textPrimary)
+                            Spacer()
+                            Text("\(item.targetSets) 组 · \(item.targetReps)")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                        }
                     }
                 }
-            }
 
-            // Coach note bubble
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: store.selectedPersona.icon)
-                    .foregroundStyle(AppTheme.mint)
-                    .padding(.top, 2)
-                Text(store.todayPlan.coachNote)
-                    .font(.caption)
-                    .foregroundStyle(Color.white.opacity(0.88))
-            }
-            .padding(11)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(AppTheme.cardElevated))
+                Divider().opacity(0.4)
 
-            // Exercise checklist
-            VStack(spacing: 8) {
-                ForEach(store.todayPlan.items) { item in
-                    HStack {
-                        Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(item.isCompleted ? AppTheme.mint : AppTheme.textSecondary)
-                        Text(item.exerciseName)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
-                        Spacer()
-                        Text(item.suggestedWeightKg > 0 ? "\(String(format: "%.1f", item.suggestedWeightKg).replacingOccurrences(of: ".0", with: ""))kg" : "自重")
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.mint)
-                        Text("· \(item.targetSets)组×\(item.targetReps)")
+                Button {
+                    store.selectedTab = 1
+                } label: {
+                    Text("开始训练")
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.inkInverse)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 15)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(AppTheme.ink))
+                }
+
+                // Subtle, unintrusive Rescue & Re-plan actions
+                HStack {
+                    Button {
+                        Task {
+                            if store.todayPlan.isRescueMode {
+                                await store.regenerateSmartPlan()
+                            } else {
+                                await store.triggerAntiQuitRescueMode()
+                            }
+                        }
+                    } label: {
+                        Text(store.todayPlan.isRescueMode ? "恢复完整训练" : "太累了？切换 12 分钟拉伸")
                             .font(.caption)
                             .foregroundStyle(AppTheme.textSecondary)
                     }
-                    .padding(.vertical, 4)
-                }
-            }
+                    .disabled(store.isRefreshingPlan)
 
-            Button {
-                store.selectedTab = 1
-            } label: {
-                HStack {
-                    Image(systemName: "play.fill")
-                    Text("进入今日开练（实时 AI 语音陪练）")
-                        .font(.subheadline.bold())
+                    Spacer()
+
+                    Button {
+                        Task { await store.regenerateSmartPlan() }
+                    } label: {
+                        if store.isRefreshingPlan {
+                            ProgressView().scaleEffect(0.75)
+                        } else {
+                            Text("换一套计划")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(AppTheme.accent)
+                        }
+                    }
                 }
-                .foregroundStyle(.black)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(AppTheme.heroGradient))
             }
+            .padding(20)
         }
-        .glassCard()
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(AppTheme.card)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(AppTheme.border, lineWidth: 0.6)
+                )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
-    // MARK: - Diet & Body Summary Shortcut Cards
-    private var quickStatsGrid: some View {
-        HStack(spacing: 12) {
+    // MARK: - Quiet 3-Metric Strip
+    private var minimalMetricsRow: some View {
+        let r = store.readinessAssessment
+        return HStack(spacing: 12) {
+            Button {
+                showReadinessDetail = true
+            } label: {
+                metricTile(
+                    title: "准备度",
+                    value: "\(r.score)",
+                    unit: r.score < 65 ? "偏疲劳" : "良好",
+                    highlight: r.score < 65 ? AppTheme.amber : AppTheme.accent
+                )
+            }
+
             Button {
                 store.selectedTab = 2
             } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Image(systemName: "fork.knife.circle.fill")
-                            .foregroundStyle(AppTheme.amber)
-                        Text("今日饮食")
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.textSecondary)
-                        Spacer()
-                    }
-                    HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text("\(store.totalCaloriesToday)")
-                            .font(.system(size: 26, weight: .black, design: .rounded))
-                            .foregroundStyle(.white)
-                        Text("/ \(store.nutritionTargets.calories) kcal")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-
-                    Text("蛋白还差 \(Int(store.remainingProteinG))g → 点此补齐")
-                        .font(.caption2.bold())
-                        .foregroundStyle(AppTheme.amber)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .glassCard(cornerRadius: 18)
+                metricTile(
+                    title: "热量",
+                    value: "\(store.totalCaloriesToday)",
+                    unit: "/ \(store.nutritionTargets.calories)",
+                    highlight: AppTheme.textPrimary
+                )
             }
 
             Button {
                 store.selectedTab = 3
             } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Image(systemName: "figure.stand")
-                            .foregroundStyle(AppTheme.blue)
-                        Text("身体与肌群")
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.textSecondary)
-                        Spacer()
-                    }
-                    HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(String(format: "%.1f", store.latestBodyMetric.weightKg))
-                            .font(.system(size: 26, weight: .black, design: .rounded))
-                            .foregroundStyle(.white)
-                        Text("kg")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
+                metricTile(
+                    title: "体重",
+                    value: String(format: "%.1f", store.latestBodyMetric.weightKg),
+                    unit: "kg",
+                    highlight: AppTheme.textPrimary
+                )
+            }
+        }
+    }
+
+    private func metricTile(title: String, value: String, unit: String, highlight: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textSecondary)
+            Text(value)
+                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .foregroundStyle(highlight)
+            Text(unit)
+                .font(.caption2)
+                .foregroundStyle(AppTheme.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(cornerRadius: 18, padding: 16)
+    }
+
+    // MARK: - Readiness Detail Sheet (#3 CoreML tucked cleanly out of the way)
+    private var readinessSheet: some View {
+        let r = store.readinessAssessment
+        return NavigationStack {
+            ZStack {
+                AppTheme.bg.ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 18) {
+                    HStack(spacing: 18) {
+                        ZStack {
+                            CircularProgressRing(progress: Double(r.score) / 100.0, color: r.score < 65 ? AppTheme.amber : AppTheme.accent, lineWidth: 8)
+                                .frame(width: 72, height: 72)
+                            Text("\(r.score)")
+                                .font(.title2.bold())
+                                .foregroundStyle(AppTheme.textPrimary)
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(r.statusTitle)
+                                .font(.headline)
+                                .foregroundStyle(AppTheme.textPrimary)
+                            Text("过劳风险 \(r.overtrainingRiskPercent)% · \(r.modelSource)")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                        }
                     }
 
-                    Text("查看肌群疲劳热力图 →")
-                        .font(.caption2.bold())
-                        .foregroundStyle(AppTheme.blue)
+                    Text(r.recommendation)
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineSpacing(4)
+
+                    if let warning = r.warningMessage {
+                        Text(warning)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.amber)
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(AppTheme.amber.opacity(0.1)))
+                    }
+
+                    Spacer()
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .glassCard(cornerRadius: 18)
+                .padding(20)
+            }
+            .navigationTitle("今日身体状态")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关闭") { showReadinessDetail = false }
+                }
             }
         }
     }

@@ -248,9 +248,9 @@ final class ZhipuAIService {
             estimatedMinutes: 12,
             items: [
                 DailyPlanItem(exerciseName: "胸椎旋转 & 猫牛式拉伸", targetSets: 2, targetReps: "60秒", suggestedWeightKg: 0, muscle: .back),
-                DailyPlanItem(exerciseName: "弹力带面拉肩部唤醒", targetSets: 2, targetReps: "15次", suggestedWeightKg: 5, muscle: .shoulders),
-                DailyPlanItem(exerciseName: "轻重量标准俯卧撑", targetSets: 2, targetReps: "10次", suggestedWeightKg: 0, muscle: .chest),
-                DailyPlanItem(exerciseName: "泡沫轴全身放松呼吸", targetSets: 1, targetReps: "3分钟", suggestedWeightKg: 0, muscle: .core)
+                DailyPlanItem(exerciseName: "弹力带面拉肩部唤醒", targetSets: 2, targetReps: "15次", suggestedWeightKg: 5, muscle: .rearDelt),
+                DailyPlanItem(exerciseName: "轻重量标准俯卧撑", targetSets: 2, targetReps: "10次", suggestedWeightKg: 0, muscle: .midLowerChest),
+                DailyPlanItem(exerciseName: "泡沫轴全身放松呼吸", targetSets: 1, targetReps: "3分钟", suggestedWeightKg: 0, muscle: .abs)
             ],
             coachNote: note
         )
@@ -619,18 +619,18 @@ final class ZhipuAIService {
     }
 
     private func buildSmartAdaptivePlan(readiness: ReadinessAssessment, fatiguedMuscles: [MuscleGroup]) -> TodayPlan {
-        if fatiguedMuscles.contains(.chest) {
+        if fatiguedMuscles.contains(.midLowerChest) || fatiguedMuscles.contains(.upperChest) {
             return TodayPlan(
-                title: "下肢 & 核心专项（AI 智能避让胸肌）",
-                subtitle: "检测到胸大肌高疲劳 · 自动切换高效分化",
+                title: "下肢与核心",
+                subtitle: "3 个动作 · 约 45 分钟",
                 isRescueMode: false,
-                estimatedMinutes: 48,
+                estimatedMinutes: 45,
                 items: [
                     DailyPlanItem(exerciseName: "杠铃深蹲", targetSets: 4, targetReps: "6次", suggestedWeightKg: 90, muscle: .quads),
-                    DailyPlanItem(exerciseName: "罗马尼亚硬拉", targetSets: 3, targetReps: "8次", suggestedWeightKg: 82.5, muscle: .glutesHamstrings),
-                    DailyPlanItem(exerciseName: "悬垂举腿", targetSets: 3, targetReps: "15次", suggestedWeightKg: 0, muscle: .core)
+                    DailyPlanItem(exerciseName: "罗马尼亚硬拉", targetSets: 3, targetReps: "8次", suggestedWeightKg: 82.5, muscle: .hamstrings),
+                    DailyPlanItem(exerciseName: "悬垂举腿", targetSets: 3, targetReps: "15次", suggestedWeightKg: 0, muscle: .abs)
                 ],
-                coachNote: "胸大肌刚高强度刺激完正在超量恢复，今天切到下肢与核心，既不耽误进度又避免拉伤！"
+                coachNote: "胸部疲劳度较高，今日自动切至下肢与核心。"
             )
         }
         return SampleData.makeDefaultTodayPlan()

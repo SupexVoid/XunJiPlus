@@ -10,6 +10,11 @@ final class AppStore: ObservableObject {
     @Published var isSettingsPresented: Bool = false
     @Published var isFormCheckPresented: Bool = false
 
+    // MARK: - Appearance (Follow System / Light / Dark)
+    @Published var appearanceMode: AppearanceMode = .system {
+        didSet { UserDefaults.standard.set(appearanceMode.rawValue, forKey: "xunji_appearance") }
+    }
+
     // MARK: - Core Persisted Data
     @Published var userName: String = SampleData.userName
     @Published var streakDays: Int = SampleData.streakDays
@@ -21,7 +26,7 @@ final class AppStore: ObservableObject {
     @Published var todayPlan: TodayPlan = SampleData.makeDefaultTodayPlan()
 
     // MARK: - AI & Coach State
-    @Published var selectedPersona: CoachPersona = .hypeBro
+    @Published var selectedPersona: CoachPersona = .sciencePro
     @Published var voiceEncouragementEnabled: Bool = true
     @Published var useLiveZhipuAPI: Bool = false {
         didSet { UserDefaults.standard.set(useLiveZhipuAPI, forKey: "xunji_use_live_api") }
@@ -30,7 +35,7 @@ final class AppStore: ObservableObject {
         didSet { UserDefaults.standard.set(zhipuAPIKey, forKey: "xunji_zhipu_key") }
     }
 
-    @Published var latestCoachFeedback: String = "欢迎回来，小李！前两组卧推热身很稳，下一组冲 62.5kg 直接拿下新 PR，按住下方语音胶囊就能免手记组！"
+    @Published var latestCoachFeedback: String = ""
     @Published var isStreamingCoach: Bool = false
     @Published var showPRBanner: Bool = false
     @Published var prBannerText: String = ""
@@ -54,12 +59,16 @@ final class AppStore: ObservableObject {
 
     private var saveURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("xunji_plus_store_v1.json")
+            .appendingPathComponent("xunji_plus_store_v2.json")
     }
 
     init() {
         self.zhipuAPIKey = UserDefaults.standard.string(forKey: "xunji_zhipu_key") ?? ""
         self.useLiveZhipuAPI = UserDefaults.standard.bool(forKey: "xunji_use_live_api")
+        if let raw = UserDefaults.standard.string(forKey: "xunji_appearance"),
+           let mode = AppearanceMode(rawValue: raw) {
+            self.appearanceMode = mode
+        }
         if !loadFromDisk() {
             resetToSampleData()
         }
@@ -68,6 +77,11 @@ final class AppStore: ObservableObject {
 
     private func applyLaunchDemoScreenIfNeeded() {
         let args = CommandLine.arguments
+        if let modeIdx = args.firstIndex(of: "-appearance"), modeIdx + 1 < args.count {
+            let val = args[modeIdx + 1].lowercased()
+            if val == "dark" { appearanceMode = .dark }
+            else if val == "light" { appearanceMode = .light }
+        }
         guard let idx = args.firstIndex(of: "-demoScreen"), idx + 1 < args.count else { return }
         let screen = args[idx + 1].lowercased()
         switch screen {
@@ -75,12 +89,11 @@ final class AppStore: ObservableObject {
             selectedTab = 0
         case "train":
             selectedTab = 1
+            latestCoachFeedback = "卧推 60kg × 8 节奏稳健，休息 90 秒后可尝试 62.5kg。"
         case "diet":
             selectedTab = 2
-            Task { await fetchGapFillers() }
         case "body":
             selectedTab = 3
-            Task { await refreshBodyDiagnosis() }
         case "voice":
             selectedTab = 1
             Task {
@@ -99,6 +112,40 @@ final class AppStore: ObservableObject {
     }
 
     // MARK: - Computed Metrics
+
+    var completedActiveSets: [WorkoutSetLog] {
+        activeWorkoutSets.filter(\.isCompleted)
+    }
+
+    var groupedActiveExercises: [(name: String, primary: MuscleGroup, sets: [WorkoutSetLog])] {
+        var order: [String] = []
+        var buckets: [String: [WorkoutSetLog]] = [:]
+        for set in activeWorkoutSets {
+            if buckets[set.exerciseName] == nil {
+                order.append(set.exerciseName)
+                buckets[set.exerciseName] = []
+            }
+            buckets[set.exerciseName]?.append(set)
+        }
+        return order.map { name in
+            let list = buckets[name] ?? []
+            let primary = list.first?.primaryMuscle ?? ExerciseTemplate.inferMuscle(for: name).0
+            return (name: name, primary: primary, sets: list)
+        }
+    }
+
+    func previousSetHint(for exerciseName: String, setIndex: Int) -> String {
+        let pastSessions = historicalSessions.sorted(by: { $0.date > $1.date })
+        for session in pastSessions {
+            let matching = session.sets.filter { $0.exerciseName == exerciseName }
+            if !matching.isEmpty {
+                let target = matching[min(setIndex, matching.count - 1)]
+                let w = String(format: "%.1f", target.weightKg).replacingOccurrences(of: ".0", with: "")
+                return "\(w)×\(target.reps)"
+            }
+        }
+        return "—"
+    }
 
     var totalCaloriesToday: Int {
         todayMeals.reduce(0) { $0 + $1.calories }
@@ -125,11 +172,11 @@ final class AppStore: ObservableObject {
     }
 
     var activeSessionVolumeKg: Double {
-        activeWorkoutSets.reduce(0) { $0 + $1.volumeKg }
+        completedActiveSets.reduce(0) { $0 + $1.volumeKg }
     }
 
     var activeSessionPRCount: Int {
-        activeWorkoutSets.filter(\.isPR).count
+        completedActiveSets.filter(\.isPR).count
     }
 
     var latestBodyMetric: BodyMetricLog {
@@ -168,57 +215,66 @@ final class AppStore: ObservableObject {
                 points.append((session.date, best))
             }
         }
-        if let todayBest = activeWorkoutSets.filter({ $0.exerciseName.contains("卧推") }).map(\.estimated1RM).max() {
+        if let todayBest = completedActiveSets.filter({ $0.exerciseName.contains("卧推") }).map(\.estimated1RM).max() {
             points.append((Date(), todayBest))
         }
         return points
     }
 
-    // MARK: - Muscle Fatigue Heatmap Engine (#2)
+    // MARK: - 16-Part Anatomical Muscle Stimulus & Recovery Engine (#2)
 
-    func muscleRecoveryStatuses() -> [MuscleRecoveryStatus] {
+    func muscleRecoveryStatuses(rangeDays: Int = 7) -> [MuscleRecoveryStatus] {
         let now = Date()
+        let cutoff = Calendar.current.date(byAdding: .day, value: -rangeDays, to: now) ?? now
         let allSets: [(WorkoutSetLog, Date)] = historicalSessions.flatMap { s in
             s.sets.map { ($0, s.date) }
-        } + activeWorkoutSets.map { ($0, $0.timestamp) }
+        } + completedActiveSets.map { ($0, $0.timestamp) }
 
         return MuscleGroup.allCases.map { muscle in
             var fatigueAccumulator = 0.0
+            var stimulusAccumulator = 0.0
+            var setCount = 0
             var recentVolume = 0.0
             var minHoursAgo: Double? = nil
 
-            for (set, date) in allSets {
+            for (set, date) in allSets where date >= cutoff {
                 let hoursAgo = max(now.timeIntervalSince(date) / 3600.0, 0.05)
-                guard hoursAgo <= 96 else { continue }
 
                 var weightMultiplier = 0.0
                 if set.primaryMuscle == muscle {
                     weightMultiplier = 1.0
+                    setCount += 1
                 } else if set.secondaryMuscles.contains(muscle) {
-                    weightMultiplier = 0.45
+                    weightMultiplier = 0.42
                 }
                 guard weightMultiplier > 0 else { continue }
 
-                let decay = max(1.0 - (hoursAgo / muscle.typicalRecoveryHours), 0.0)
-                let setStress = (set.rpe / 10.0) * 0.22 * weightMultiplier * decay
-                fatigueAccumulator += setStress
+                stimulusAccumulator += 0.28 * weightMultiplier
                 recentVolume += set.volumeKg * weightMultiplier
                 minHoursAgo = min(minHoursAgo ?? hoursAgo, hoursAgo)
+
+                if hoursAgo <= 96 {
+                    let decay = max(1.0 - (hoursAgo / muscle.typicalRecoveryHours), 0.0)
+                    fatigueAccumulator += (set.rpe / 10.0) * 0.22 * weightMultiplier * decay
+                }
             }
 
-            let recoveryRatio = min(max(1.0 - fatigueAccumulator, 0.16), 1.0)
+            let recoveryRatio = min(max(1.0 - fatigueAccumulator, 0.18), 1.0)
+            let stimulusLevel = min(max(stimulusAccumulator, 0.0), 1.0)
             let advice: String
-            if recoveryRatio < 0.45 {
-                advice = "\(muscle.rawValue) 刚承受高容量刺激，恢复度仅 \(Int(recoveryRatio * 100))%。建议今天避开大重量，补充优质蛋白并做 5 分钟筋膜放松。"
-            } else if recoveryRatio < 0.75 {
-                advice = "\(muscle.rawValue) 处于超量恢复中（\(Int(recoveryRatio * 100))%），可作为辅助肌群轻量激活，明天将满血。"
+            if stimulusLevel >= 0.55 {
+                advice = "\(muscle.rawValue) 近 \(rangeDays) 天已完成 \(setCount) 组重点刺激，恢复度 \(Int(recoveryRatio * 100))%。"
+            } else if stimulusLevel >= 0.20 {
+                advice = "\(muscle.rawValue) 近期以辅助协同发力为主，可按需安排专项动作。"
             } else {
-                advice = "\(muscle.rawValue) 已满血就绪（\(Int(recoveryRatio * 100))%），非常适合安排为主攻部位冲击新重量！"
+                advice = "\(muscle.rawValue) 近 \(rangeDays) 天尚未重点训练，已满血就绪。"
             }
 
             return MuscleRecoveryStatus(
                 muscle: muscle,
                 recoveryRatio: recoveryRatio,
+                stimulusLevel: stimulusLevel,
+                completedSets: setCount,
                 recentVolumeKg: recentVolume,
                 hoursSinceLastTrained: minHoursAgo,
                 aiAdvice: advice
@@ -226,8 +282,88 @@ final class AppStore: ObservableObject {
         }
     }
 
-    // MARK: - Actions: Logging Workout + Streaming AI Encouragement
+    // MARK: - Actions: Structured Workout Logging (XunJi Flow)
 
+    func addExerciseToActiveSession(_ template: ExerciseTemplate) {
+        for _ in 0..<3 {
+            let newSet = WorkoutSetLog(
+                exerciseName: template.name,
+                primaryMuscle: template.primaryMuscle,
+                secondaryMuscles: template.secondaryMuscles,
+                weightKg: template.suggestedWeight,
+                reps: template.suggestedReps,
+                rpe: 8.0,
+                timestamp: Date(),
+                isPR: false,
+                isCompleted: false
+            )
+            activeWorkoutSets.append(newSet)
+        }
+        saveToDisk()
+    }
+
+    func addEmptySet(to exerciseName: String) {
+        let existing = activeWorkoutSets.last(where: { $0.exerciseName == exerciseName })
+        let (primary, secondary) = ExerciseTemplate.inferMuscle(for: exerciseName)
+        let newSet = WorkoutSetLog(
+            exerciseName: exerciseName,
+            primaryMuscle: existing?.primaryMuscle ?? primary,
+            secondaryMuscles: existing?.secondaryMuscles ?? secondary,
+            weightKg: existing?.weightKg ?? 40,
+            reps: existing?.reps ?? 10,
+            rpe: existing?.rpe ?? 8.0,
+            timestamp: Date(),
+            isPR: false,
+            isCompleted: false
+        )
+        if let lastIdx = activeWorkoutSets.lastIndex(where: { $0.exerciseName == exerciseName }) {
+            activeWorkoutSets.insert(newSet, at: lastIdx + 1)
+        } else {
+            activeWorkoutSets.append(newSet)
+        }
+        saveToDisk()
+    }
+
+    func updateSet(id: UUID, weightKg: Double, reps: Int, rpe: Double) {
+        guard let idx = activeWorkoutSets.firstIndex(where: { $0.id == id }) else { return }
+        activeWorkoutSets[idx].weightKg = max(0, weightKg)
+        activeWorkoutSets[idx].reps = max(1, reps)
+        activeWorkoutSets[idx].rpe = min(max(rpe, 6.0), 10.0)
+        saveToDisk()
+    }
+
+    func deleteSet(id: UUID) {
+        activeWorkoutSets.removeAll(where: { $0.id == id })
+        saveToDisk()
+    }
+
+    func toggleSetCompletion(id: UUID) {
+        guard let idx = activeWorkoutSets.firstIndex(where: { $0.id == id }) else { return }
+        let becomingCompleted = !activeWorkoutSets[idx].isCompleted
+        activeWorkoutSets[idx].isCompleted = becomingCompleted
+        activeWorkoutSets[idx].timestamp = Date()
+
+        if becomingCompleted {
+            let set = activeWorkoutSets[idx]
+            let prevBest = max(
+                best1RM(for: set.exerciseName),
+                completedActiveSets.filter { $0.id != set.id && $0.exerciseName == set.exerciseName }.map(\.estimated1RM).max() ?? 0
+            )
+            if prevBest > 0 && set.estimated1RM > prevBest + 0.2 {
+                activeWorkoutSets[idx].isPR = true
+                triggerPRBanner(for: activeWorkoutSets[idx])
+            }
+            markPlanItemProgress(exerciseName: set.exerciseName)
+            startRestTimer(seconds: set.rpe >= 9.0 ? 120 : 90)
+            let updatedSet = activeWorkoutSets[idx]
+            Task { await streamFeedbackForSet(updatedSet, prevBest: prevBest) }
+        } else {
+            activeWorkoutSets[idx].isPR = false
+        }
+        saveToDisk()
+    }
+
+    /// Direct log (used by Voice AI helper)
     func logWorkoutSet(
         exerciseName: String,
         weightKg: Double,
@@ -238,7 +374,7 @@ final class AppStore: ObservableObject {
         let (primary, secondary) = ExerciseTemplate.inferMuscle(for: exerciseName)
         let prevBest = max(
             best1RM(for: exerciseName),
-            activeWorkoutSets.filter { $0.exerciseName == exerciseName }.map(\.estimated1RM).max() ?? 0
+            completedActiveSets.filter { $0.exerciseName == exerciseName }.map(\.estimated1RM).max() ?? 0
         )
 
         var newSet = WorkoutSetLog(
@@ -250,33 +386,40 @@ final class AppStore: ObservableObject {
             rpe: rpe,
             note: note,
             timestamp: Date(),
-            isPR: false
+            isPR: false,
+            isCompleted: true
         )
         if prevBest > 0 && newSet.estimated1RM > prevBest + 0.2 {
             newSet.isPR = true
         }
 
-        activeWorkoutSets.insert(newSet, at: 0)
-        markPlanItemProgress(exerciseName: exerciseName)
-        saveToDisk()
-
-        // Start smart rest timer
-        startRestTimer(seconds: rpe >= 9.0 ? 120 : (rpe >= 8.0 ? 90 : 60))
-
-        if newSet.isPR {
-            prBannerText = "🎉 新纪录 PR！\(exerciseName) 估算 1RM 达到 \(String(format: "%.1f", newSet.estimated1RM)) kg"
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
-                showPRBanner = true
-            }
-            Task {
-                try? await Task.sleep(nanoseconds: 4_200_000_000)
-                withAnimation { self.showPRBanner = false }
-            }
+        // Fill first pending set of same exercise if available, otherwise append under exercise
+        if let pendingIdx = activeWorkoutSets.firstIndex(where: { $0.exerciseName == exerciseName && !$0.isCompleted }) {
+            activeWorkoutSets[pendingIdx] = newSet
+        } else if let lastIdx = activeWorkoutSets.lastIndex(where: { $0.exerciseName == exerciseName }) {
+            activeWorkoutSets.insert(newSet, at: lastIdx + 1)
+        } else {
+            activeWorkoutSets.insert(newSet, at: 0)
         }
 
-        // Stream AI Coach feedback asynchronously
+        markPlanItemProgress(exerciseName: exerciseName)
+        saveToDisk()
+        startRestTimer(seconds: rpe >= 9.0 ? 120 : 90)
+
+        if newSet.isPR {
+            triggerPRBanner(for: newSet)
+        }
+        Task { await streamFeedbackForSet(newSet, prevBest: prevBest) }
+    }
+
+    private func triggerPRBanner(for set: WorkoutSetLog) {
+        prBannerText = "新纪录 PR · \(set.exerciseName) 估算 1RM \(String(format: "%.1f", set.estimated1RM)) kg"
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+            showPRBanner = true
+        }
         Task {
-            await streamFeedbackForSet(newSet, prevBest: prevBest)
+            try? await Task.sleep(nanoseconds: 3_800_000_000)
+            withAnimation { self.showPRBanner = false }
         }
     }
 
@@ -297,33 +440,35 @@ final class AppStore: ObservableObject {
                 latestCoachFeedback += chunk
             }
         } catch {
-            latestCoachFeedback = "这组完成得非常扎实！休息 90 秒调整呼吸，准备拿下下一组！"
+            latestCoachFeedback = "完成得很扎实，休息 90 秒准备下一组。"
         }
         isStreamingCoach = false
         voiceCoach.speak(latestCoachFeedback, persona: selectedPersona, enabled: voiceEncouragementEnabled)
     }
 
     func finishActiveWorkout() -> UIImage {
-        let muscles = Array(Set(activeWorkoutSets.map(\.primaryMuscle)))
+        let done = completedActiveSets
+        let muscles = Array(Set(done.map(\.primaryMuscle)))
+        let summary = latestCoachFeedback.isEmpty ? "今日训练圆满完成，保持节奏。" : latestCoachFeedback
         let poster = WorkoutCardRenderer.renderPoster(
             userName: userName,
             date: Date(),
             totalVolumeKg: activeSessionVolumeKg,
-            setCount: activeWorkoutSets.count,
+            setCount: done.count,
             prCount: activeSessionPRCount,
             muscles: muscles,
             streakDays: streakDays,
-            coachNote: latestCoachFeedback,
+            coachNote: summary,
             persona: selectedPersona
         )
 
-        if !activeWorkoutSets.isEmpty {
+        if !done.isEmpty {
             let session = WorkoutSession(
                 title: todayPlan.title,
                 date: Date(),
-                durationMinutes: max(activeWorkoutSets.count * 6, 15),
-                sets: activeWorkoutSets.reversed(),
-                aiSummary: latestCoachFeedback
+                durationMinutes: max(done.count * 6, 15),
+                sets: done,
+                aiSummary: summary
             )
             historicalSessions.append(session)
             saveToDisk()
@@ -331,7 +476,7 @@ final class AppStore: ObservableObject {
         return poster
     }
 
-    // MARK: - Actions: Global Voice Command Execution (#5)
+    // MARK: - Actions: Voice Helper (#5)
 
     func handleVoiceTranscript(_ transcript: String) async -> ParsedVoiceAction {
         let parsed = await aiService.parseVoiceCommand(
@@ -348,7 +493,7 @@ final class AppStore: ObservableObject {
             let reps = parsed.reps ?? 8
             let rpe = parsed.rpe ?? 8.5
             selectedTab = 1
-            logWorkoutSet(exerciseName: name, weightKg: weight, reps: reps, rpe: rpe, note: "语音免手录入")
+            logWorkoutSet(exerciseName: name, weightKg: weight, reps: reps, rpe: rpe, note: "语音录入")
         case .diet:
             let mealType = MealType(rawValue: parsed.mealTypeRaw ?? "") ?? .dinner
             let meal = MealLog(
@@ -359,7 +504,7 @@ final class AppStore: ObservableObject {
                 carbsG: parsed.carbsG ?? 50,
                 fatG: parsed.fatG ?? 14,
                 aiComment: parsed.coachReply,
-                imageSystemBadge: "waveform.circle.fill"
+                imageSystemBadge: "waveform"
             )
             addMeal(meal)
             selectedTab = 2
@@ -377,16 +522,38 @@ final class AppStore: ObservableObject {
         return parsed
     }
 
-    // MARK: - Actions: Diet & Gap Filler
+    // MARK: - Actions: Editable Diet & Macro Targets
 
     func addMeal(_ meal: MealLog) {
         todayMeals.insert(meal, at: 0)
         saveToDisk()
     }
 
-    func analyzeFoodPhoto(_ image: UIImage) async {
+    func updateMeal(_ meal: MealLog) {
+        if let idx = todayMeals.firstIndex(where: { $0.id == meal.id }) {
+            todayMeals[idx] = meal
+            saveToDisk()
+        }
+    }
+
+    func deleteMeal(id: UUID) {
+        todayMeals.removeAll(where: { $0.id == id })
+        saveToDisk()
+    }
+
+    func updateNutritionTargets(calories: Int, proteinG: Double, carbsG: Double, fatG: Double) {
+        nutritionTargets = NutritionTargets(
+            calories: max(1000, calories),
+            proteinG: max(40, proteinG),
+            carbsG: max(50, carbsG),
+            fatG: max(20, fatG)
+        )
+        saveToDisk()
+    }
+
+    func analyzeFoodPhoto(_ image: UIImage) async -> MealLog {
         isAnalyzingFoodPhoto = true
-        let trained = Array(Set(activeWorkoutSets.map(\.primaryMuscle)))
+        let trained = Array(Set(completedActiveSets.map(\.primaryMuscle)))
         let meal = await aiService.analyzeFoodImage(
             image,
             todayTrainedMuscles: trained,
@@ -396,12 +563,12 @@ final class AppStore: ObservableObject {
         )
         addMeal(meal)
         isAnalyzingFoodPhoto = false
-        voiceCoach.speak(meal.aiComment, persona: selectedPersona, enabled: voiceEncouragementEnabled)
+        return meal
     }
 
     func fetchGapFillers() async {
         isLoadingGapFillers = true
-        let trained = Array(Set(activeWorkoutSets.map(\.primaryMuscle)))
+        let trained = Array(Set(completedActiveSets.map(\.primaryMuscle)))
         gapFillers = await aiService.generateGapFillers(
             remainingCalories: remainingCalories,
             remainingProteinG: remainingProteinG,
@@ -412,7 +579,7 @@ final class AppStore: ObservableObject {
         isLoadingGapFillers = false
     }
 
-    // MARK: - Actions: Body, Plan & Rescue Mode (#3, #4)
+    // MARK: - Actions: Body, Plan & Rescue Mode
 
     func logBodyMetric(weightKg: Double, sleepHours: Double, soreness: Int) {
         let entry = BodyMetricLog(
@@ -436,12 +603,11 @@ final class AppStore: ObservableObject {
         )
         isRefreshingPlan = false
         saveToDisk()
-        voiceCoach.speak(todayPlan.coachNote, persona: selectedPersona, enabled: voiceEncouragementEnabled)
     }
 
     func regenerateSmartPlan() async {
         isRefreshingPlan = true
-        let fatigued = muscleRecoveryStatuses().filter { $0.recoveryRatio < 0.45 }.map(\.muscle)
+        let fatigued = muscleRecoveryStatuses(rangeDays: 3).filter { $0.recoveryRatio < 0.45 }.map(\.muscle)
         todayPlan = await aiService.generatePersonalizedPlan(
             readiness: readinessAssessment,
             fatiguedMuscles: fatigued,
@@ -457,7 +623,7 @@ final class AppStore: ObservableObject {
         isLoadingBodyDiagnosis = true
         let firstW = bodyMetrics.first?.weightKg ?? 70.2
         let lastW = latestBodyMetric.weightKg
-        let benchBest = max(best1RM(for: "杠铃卧推"), activeWorkoutSets.filter { $0.exerciseName.contains("卧推") }.map(\.estimated1RM).max() ?? 76)
+        let benchBest = max(best1RM(for: "杠铃卧推"), completedActiveSets.filter { $0.exerciseName.contains("卧推") }.map(\.estimated1RM).max() ?? 76)
         bodyDiagnosisText = await aiService.generateBodyDiagnosis(
             weightChangeKg: lastW - firstW,
             benchBest1RM: benchBest,
@@ -500,6 +666,7 @@ final class AppStore: ObservableObject {
         var historicalSessions: [WorkoutSession]
         var activeWorkoutSets: [WorkoutSetLog]
         var todayMeals: [MealLog]
+        var nutritionTargets: NutritionTargets
         var bodyMetrics: [BodyMetricLog]
         var todayPlan: TodayPlan
         var selectedPersona: CoachPersona
@@ -510,6 +677,7 @@ final class AppStore: ObservableObject {
             historicalSessions: historicalSessions,
             activeWorkoutSets: activeWorkoutSets,
             todayMeals: todayMeals,
+            nutritionTargets: nutritionTargets,
             bodyMetrics: bodyMetrics,
             todayPlan: todayPlan,
             selectedPersona: selectedPersona
@@ -527,6 +695,7 @@ final class AppStore: ObservableObject {
         self.historicalSessions = snapshot.historicalSessions
         self.activeWorkoutSets = snapshot.activeWorkoutSets
         self.todayMeals = snapshot.todayMeals
+        self.nutritionTargets = snapshot.nutritionTargets
         self.bodyMetrics = snapshot.bodyMetrics
         self.todayPlan = snapshot.todayPlan
         self.selectedPersona = snapshot.selectedPersona
@@ -537,11 +706,12 @@ final class AppStore: ObservableObject {
         historicalSessions = SampleData.makeHistoricalSessions()
         activeWorkoutSets = SampleData.makeInitialTodaySets()
         todayMeals = SampleData.makeTodayMeals()
+        nutritionTargets = NutritionTargets()
         bodyMetrics = SampleData.makeBodyMetrics()
         todayPlan = SampleData.makeDefaultTodayPlan()
         gapFillers = []
         bodyDiagnosisText = ""
-        latestCoachFeedback = "欢迎回来，小李！前两组卧推热身很稳，下一组冲 62.5kg 直接拿下新 PR，按住下方语音胶囊就能免手记组！"
+        latestCoachFeedback = ""
         saveToDisk()
     }
 }

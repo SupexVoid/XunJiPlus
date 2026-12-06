@@ -4,16 +4,16 @@ enum MealType: String, CaseIterable, Codable, Identifiable {
     case breakfast = "早餐"
     case lunch = "午餐"
     case dinner = "晚餐"
-    case snack = "加餐/练后"
+    case snack = "加餐"
 
     var id: String { rawValue }
 
     var icon: String {
         switch self {
-        case .breakfast: return "sunrise.fill"
-        case .lunch: return "sun.max.fill"
-        case .dinner: return "moon.stars.fill"
-        case .snack: return "bolt.fill"
+        case .breakfast: return "sunrise"
+        case .lunch: return "sun.max"
+        case .dinner: return "moon.stars"
+        case .snack: return "bolt"
         }
     }
 }
@@ -29,6 +29,7 @@ struct MealLog: Identifiable, Codable, Hashable {
     var timestamp: Date = Date()
     var aiComment: String = ""
     var imageSystemBadge: String = "fork.knife"
+    var assetImageName: String? = nil
     var fromPhotoAI: Bool = false
 }
 
@@ -41,7 +42,7 @@ struct NutritionTargets: Codable {
 
 struct GapFillerSuggestion: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
-    var channel: String       // 大学食堂版 / 便利店版 / 外卖版
+    var channel: String
     var icon: String
     var title: String
     var items: String
@@ -55,7 +56,7 @@ struct SampleFoodPhotoPreset: Identifiable {
     let id = UUID()
     let title: String
     let subtitle: String
+    let assetImageName: String?
     let emoji: String
-    let accentHex: String
     let estimatedMeal: MealLog
 }

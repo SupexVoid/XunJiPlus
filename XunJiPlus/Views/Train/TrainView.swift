@@ -1,59 +1,100 @@
 import SwiftUI
 import UIKit
 
+/// True XunJi-style Clear Set-by-Set Workout Logger with unobtrusive AI Coach & Voice Helper.
 struct TrainView: View {
     @EnvironmentObject var store: AppStore
 
-    @State private var selectedExercise: ExerciseTemplate = ExerciseTemplate.presets[0]
-    @State private var weightKg: Double = 62.5
-    @State private var reps: Int = 8
-    @State private var rpe: Double = 8.5
-
+    @State private var editingSet: WorkoutSetLog?
+    @State private var showAddExerciseSheet: Bool = false
     @State private var generatedPoster: UIImage?
     @State private var showPosterSheet: Bool = false
 
     var body: some View {
         NavigationStack {
-            ZStack {
+            ZStack(alignment: .bottomTrailing) {
                 AppTheme.bg.ignoresSafeArea()
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 16) {
-                        topMetricsBar
-                        aiCoachLiveCard
-                        quickSetLoggerCard
-                        todaySetsListCard
+                        sessionSummaryBar
+
+                        if !store.latestCoachFeedback.isEmpty || store.restSecondsRemaining > 0 {
+                            compactCoachToast
+                        }
+
+                        // Exercise-grouped set tables (clear at a glance!)
+                        ForEach(store.groupedActiveExercises, id: \.name) { group in
+                            exerciseCard(name: group.name, muscle: group.primary, sets: group.sets)
+                        }
+
+                        // Clean bottom actions
+                        HStack(spacing: 12) {
+                            Button {
+                                showAddExerciseSheet = true
+                            } label: {
+                                Label("添加动作", systemImage: "plus")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.textPrimary)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 14)
+                                    .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.card))
+                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppTheme.border, lineWidth: 0.7))
+                            }
+
+                            Button {
+                                store.isVoiceSheetPresented = true
+                            } label: {
+                                Label("语音记组", systemImage: "mic")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.inkInverse)
+                                    .frame(width: 124)
+                                    .padding(.vertical, 14)
+                                    .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.ink))
+                            }
+                        }
+                        .padding(.top, 4)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 112)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 10)
+                    .padding(.bottom, 40)
                 }
             }
-            .navigationTitle("开练 · AI 陪练")
+            .navigationTitle("训练记录")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
                         store.isFormCheckPresented = true
                     } label: {
-                        Label("动作纠错", systemImage: "figure.strengthtraining.traditional")
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.blue)
+                        Image(systemName: "figure.strengthtraining.traditional")
+                            .foregroundStyle(AppTheme.textPrimary)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
+                    Button("完成") {
                         generatedPoster = store.finishActiveWorkout()
                         showPosterSheet = true
-                    } label: {
-                        Text("生成战报")
-                            .font(.caption.bold())
-                            .foregroundStyle(.black)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(Capsule().fill(AppTheme.mint))
                     }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.accent)
                 }
+            }
+            .sheet(item: $editingSet) { set in
+                EditSetSheet(set: set) { w, r, rpe in
+                    store.updateSet(id: set.id, weightKg: w, reps: r, rpe: rpe)
+                } onDelete: {
+                    store.deleteSet(id: set.id)
+                }
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showAddExerciseSheet) {
+                AddExerciseSheet { template in
+                    store.addExerciseToActiveSession(template)
+                }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $showPosterSheet) {
                 if let poster = generatedPoster {
@@ -63,308 +104,289 @@ struct TrainView: View {
         }
     }
 
-    // MARK: - Top Live Session Metrics + Pose Check Banner
-    private var topMetricsBar: some View {
-        HStack(spacing: 10) {
-            miniMetric(title: "本次容量", value: "\(Int(store.activeSessionVolumeKg)) kg", color: AppTheme.mint)
-            miniMetric(title: "已完成", value: "\(store.activeWorkoutSets.count) 组", color: AppTheme.blue)
-            miniMetric(title: "新破 PR", value: "\(store.activeSessionPRCount)", color: AppTheme.amber)
-        }
-    }
-
-    private func miniMetric(title: String, value: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption2.bold())
-                .foregroundStyle(AppTheme.textSecondary)
-            Text(value)
-                .font(.system(size: 19, weight: .black, design: .rounded))
-                .foregroundStyle(color)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 16).fill(AppTheme.card))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(AppTheme.border, lineWidth: 1))
-    }
-
-    // MARK: - AI Live Streaming Coach Card (P0 Core Highlight)
-    private var aiCoachLiveCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("AI 实时教练反馈", systemImage: store.selectedPersona.icon)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(AppTheme.mint)
-
-                if store.isStreamingCoach {
-                    ProgressView()
-                        .scaleEffect(0.75)
-                        .tint(AppTheme.mint)
+    // MARK: - Minimal Session Summary Strip
+    private var sessionSummaryBar: some View {
+        HStack {
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("容量")
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.textSecondary)
+                    Text("\(Int(store.activeSessionVolumeKg)) kg")
+                        .font(.subheadline.bold().monospacedDigit())
+                        .foregroundStyle(AppTheme.textPrimary)
                 }
-
-                Spacer()
-
-                if store.restSecondsRemaining > 0 {
-                    Button {
-                        store.stopRestTimer()
-                    } label: {
-                        Label("休息 \(store.restSecondsRemaining)s", systemImage: "timer")
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.amber)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Capsule().fill(AppTheme.amber.opacity(0.18)))
-                    }
-                }
-
-                Button {
-                    store.voiceEncouragementEnabled.toggle()
-                } label: {
-                    Image(systemName: store.voiceEncouragementEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(store.voiceEncouragementEnabled ? AppTheme.mint : AppTheme.textSecondary)
+                Divider().frame(height: 22)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("已完成")
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.textSecondary)
+                    Text("\(store.completedActiveSets.count) / \(store.activeWorkoutSets.count) 组")
+                        .font(.subheadline.bold().monospacedDigit())
+                        .foregroundStyle(AppTheme.textPrimary)
                 }
             }
+            Spacer()
 
-            // Persona Switcher Pills
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(CoachPersona.allCases) { persona in
-                        let isSelected = store.selectedPersona == persona
-                        Button {
-                            store.selectedPersona = persona
-                            store.saveToDisk()
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: persona.icon)
-                                Text(persona.rawValue)
-                            }
-                            .font(.caption.bold())
-                            .foregroundStyle(isSelected ? .black : Color.white.opacity(0.8))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                Capsule().fill(isSelected ? AppTheme.mint : AppTheme.cardElevated)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Live Streamed Message
-            Text(store.latestCoachFeedback)
-                .font(.subheadline)
-                .foregroundStyle(.white)
-                .lineSpacing(4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.cardElevated))
-
-            HStack {
+            if store.restSecondsRemaining > 0 {
                 Button {
-                    store.voiceCoach.speak(store.latestCoachFeedback, persona: store.selectedPersona, enabled: true)
+                    store.stopRestTimer()
                 } label: {
-                    Label("再听一遍打气语音", systemImage: "play.circle.fill")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.mint)
+                    Label(formatTimer(store.restSecondsRemaining), systemImage: "timer")
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(AppTheme.accent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(AppTheme.accent.opacity(0.12)))
                 }
-                Spacer()
+            } else {
                 Button {
                     store.isFormCheckPresented = true
                 } label: {
-                    Label("AI 视频骨骼动作纠错 →", systemImage: "video.badge.waveform")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.blue)
+                    Label("动作纠错", systemImage: "video")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(AppTheme.card))
                 }
             }
         }
-        .glassCard(highlightBorder: AppTheme.mint.opacity(0.45))
+        .padding(.horizontal, 4)
     }
 
-    // MARK: - XunJi-style Fast Set Logger
-    private var quickSetLoggerCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("快速记一组")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                Spacer()
-                Button {
-                    store.isVoiceSheetPresented = true
-                } label: {
-                    Label("语音免手记", systemImage: "mic.fill")
-                        .font(.caption.bold())
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(AppTheme.heroGradient))
-                }
-            }
+    // MARK: - Subtle 1-2 Line AI Encouragement Strip
+    private var compactCoachToast: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "sparkles")
+                .font(.caption)
+                .foregroundStyle(AppTheme.accent)
+                .padding(.top, 3)
 
-            // Exercise horizontal picker
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(ExerciseTemplate.presets) { template in
-                        let selected = template.name == selectedExercise.name
-                        Button {
-                            selectedExercise = template
-                            weightKg = template.suggestedWeight
-                            reps = template.suggestedReps
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(template.name)
-                                    .font(.caption.bold())
-                                Text(template.primaryMuscle.rawValue)
-                                    .font(.caption2)
-                                    .opacity(0.75)
-                            }
-                            .foregroundStyle(selected ? .black : .white)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(selected ? AppTheme.mint : AppTheme.cardElevated))
-                        }
-                    }
-                }
-            }
-
-            // Weight & Reps big steppers
-            HStack(spacing: 12) {
-                VStack(spacing: 6) {
-                    Text("重量 (kg)")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.textSecondary)
-                    HStack(spacing: 12) {
-                        Button { weightKg = max(0, weightKg - 2.5) } label: {
-                            Image(systemName: "minus.circle.fill").font(.title2).foregroundStyle(AppTheme.textSecondary)
-                        }
-                        Text(String(format: "%.1f", weightKg).replacingOccurrences(of: ".0", with: ""))
-                            .font(.system(size: 26, weight: .black, design: .rounded))
-                            .foregroundStyle(.white)
-                            .frame(minWidth: 58)
-                        Button { weightKg += 2.5 } label: {
-                            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(AppTheme.mint)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.cardElevated))
-
-                VStack(spacing: 6) {
-                    Text("次数 (Reps)")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.textSecondary)
-                    HStack(spacing: 12) {
-                        Button { reps = max(1, reps - 1) } label: {
-                            Image(systemName: "minus.circle.fill").font(.title2).foregroundStyle(AppTheme.textSecondary)
-                        }
-                        Text("\(reps)")
-                            .font(.system(size: 26, weight: .black, design: .rounded))
-                            .foregroundStyle(.white)
-                            .frame(minWidth: 38)
-                        Button { reps += 1 } label: {
-                            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(AppTheme.mint)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.cardElevated))
-            }
-
-            // RPE Slider
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("体感难度 RPE")
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Spacer()
-                    Text(rpeLabel(rpe))
-                        .font(.caption.bold())
-                        .foregroundStyle(rpe >= 9.0 ? AppTheme.coral : AppTheme.mint)
-                }
-                Slider(value: $rpe, in: 6.5...10.0, step: 0.5)
-                    .tint(rpe >= 9.0 ? AppTheme.coral : AppTheme.mint)
-            }
+            Text(store.latestCoachFeedback.isEmpty ? "组间休息中，调整呼吸准备下一组。" : store.latestCoachFeedback)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textPrimary)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
-                store.logWorkoutSet(
-                    exerciseName: selectedExercise.name,
-                    weightKg: weightKg,
-                    reps: reps,
-                    rpe: rpe
-                )
+                store.voiceCoach.speak(store.latestCoachFeedback, persona: store.selectedPersona, enabled: true)
             } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark.circle.fill")
-                    Text("完成本组 · 获取 AI 鼓励与下组建议")
-                        .font(.subheadline.bold())
-                }
-                .foregroundStyle(.black)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.heroGradient))
+                Image(systemName: "speaker.wave.2")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
             }
         }
-        .glassCard()
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(AppTheme.card)
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppTheme.border, lineWidth: 0.6))
+        )
     }
 
-    // MARK: - Today's Completed Sets
-    private var todaySetsListCard: some View {
+    // MARK: - XunJi-style Exercise Card with Set Table
+    private func exerciseCard(name: String, muscle: MuscleGroup, sets: [WorkoutSetLog]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("今日训练流水（实时联动肌群热力图）")
-                .font(.subheadline.bold())
-                .foregroundStyle(.white)
-
-            ForEach(Array(store.activeWorkoutSets.enumerated()), id: \.element.id) { idx, set in
-                HStack(spacing: 12) {
-                    Text("#\(store.activeWorkoutSets.count - idx)")
+            HStack {
+                Text(name)
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.textPrimary)
+                Text(muscle.rawValue)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(AppTheme.accent)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(AppTheme.accent.opacity(0.10)))
+                Spacer()
+                Button {
+                    store.addEmptySet(to: name)
+                } label: {
+                    Image(systemName: "plus")
                         .font(.caption.bold())
-                        .foregroundStyle(AppTheme.mint)
+                        .foregroundStyle(AppTheme.textSecondary)
                         .frame(width: 28, height: 28)
-                        .background(Circle().fill(AppTheme.mint.opacity(0.14)))
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Text(set.exerciseName)
-                                .font(.subheadline.bold())
-                                .foregroundStyle(.white)
-                            if set.isPR {
-                                Text("NEW PR")
-                                    .font(.system(size: 10, weight: .black))
-                                    .foregroundStyle(.black)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(Capsule().fill(AppTheme.amber))
-                            }
-                        }
-                        Text("\(set.primaryMuscle.rawValue) · 估算1RM \(String(format: "%.1f", set.estimated1RM))kg \(set.note.isEmpty ? "" : "· \(set.note)")")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-                    Spacer()
-
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("\(String(format: "%.1f", set.weightKg).replacingOccurrences(of: ".0", with: ""))kg × \(set.reps)")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.white)
-                        Text("RPE \(String(format: "%.1f", set.rpe))")
-                            .font(.caption2.bold())
-                            .foregroundStyle(set.rpe >= 9.0 ? AppTheme.coral : AppTheme.mint)
-                    }
+                        .background(Circle().fill(AppTheme.cardElevated))
                 }
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: 12).fill(AppTheme.cardElevated))
+            }
+
+            // Table column headers
+            HStack {
+                Text("组").frame(width: 26, alignment: .center)
+                Text("上次").frame(width: 64, alignment: .center)
+                Text("重量 kg").frame(maxWidth: .infinity)
+                Text("次数").frame(width: 56, alignment: .center)
+                Text("完成").frame(width: 36, alignment: .center)
+            }
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(AppTheme.textTertiary)
+
+            Divider().opacity(0.35)
+
+            // Crisp set rows
+            VStack(spacing: 8) {
+                ForEach(Array(sets.enumerated()), id: \.element.id) { idx, set in
+                    HStack {
+                        Text("\(idx + 1)")
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(set.isCompleted ? AppTheme.accent : AppTheme.textSecondary)
+                            .frame(width: 26, alignment: .center)
+
+                        Text(store.previousSetHint(for: name, setIndex: idx))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(AppTheme.textTertiary)
+                            .frame(width: 64, alignment: .center)
+
+                        Button {
+                            editingSet = set
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(formatWeight(set.weightKg))
+                                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(AppTheme.textPrimary)
+                                if set.isPR {
+                                    Text("PR")
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 4)
+                                        .padding(.vertical, 1)
+                                        .background(Capsule().fill(AppTheme.accent))
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(AppTheme.cardElevated))
+                        }
+
+                        Button {
+                            editingSet = set
+                        } label: {
+                            Text("\(set.reps)")
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .frame(width: 56)
+                                .padding(.vertical, 7)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(AppTheme.cardElevated))
+                        }
+
+                        Button {
+                            withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
+                                store.toggleSetCompletion(id: set.id)
+                            }
+                        } label: {
+                            Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
+                                .font(.title3)
+                                .foregroundStyle(set.isCompleted ? AppTheme.accent : AppTheme.textTertiary)
+                                .frame(width: 36, height: 32)
+                        }
+                    }
+                    .opacity(set.isCompleted ? 1.0 : 0.88)
+                }
             }
         }
-        .glassCard()
+        .glassCard(cornerRadius: 18, padding: 16)
     }
 
-    private func rpeLabel(_ value: Double) -> String {
-        switch value {
-        case ..<7.5: return String(format: "%.1f · 轻松热身", value)
-        case 7.5..<8.5: return String(format: "%.1f · 刚好有泵感", value)
-        case 8.5..<9.5: return String(format: "%.1f · 很重，还剩1次余力", value)
-        default: return String(format: "%.1f · 极限力竭", value)
+    private func formatWeight(_ w: Double) -> String {
+        String(format: "%.1f", w).replacingOccurrences(of: ".0", with: "")
+    }
+
+    private func formatTimer(_ sec: Int) -> String {
+        String(format: "%02d:%02d", sec / 60, sec % 60)
+    }
+}
+
+// MARK: - Edit Set Sheet (Weight / Reps / RPE / Delete)
+struct EditSetSheet: View {
+    let set: WorkoutSetLog
+    let onSave: (Double, Int, Double) -> Void
+    let onDelete: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var weight: Double
+    @State private var reps: Int
+    @State private var rpe: Double
+
+    init(set: WorkoutSetLog, onSave: @escaping (Double, Int, Double) -> Void, onDelete: @escaping () -> Void) {
+        self.set = set
+        self.onSave = onSave
+        self.onDelete = onDelete
+        _weight = State(initialValue: set.weightKg)
+        _reps = State(initialValue: set.reps)
+        _rpe = State(initialValue: set.rpe)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("重量与次数") {
+                    Stepper("重量：\(String(format: "%.1f", weight).replacingOccurrences(of: ".0", with: "")) kg", value: $weight, in: 0...300, step: 2.5)
+                    Stepper("次数：\(reps) 次", value: $reps, in: 1...50, step: 1)
+                }
+                Section("体感强度 RPE \(String(format: "%.1f", rpe))") {
+                    Slider(value: $rpe, in: 6.0...10.0, step: 0.5)
+                        .tint(AppTheme.accent)
+                }
+                Section {
+                    Button("删除此组", role: .destructive) {
+                        onDelete()
+                        dismiss()
+                    }
+                }
+            }
+            .navigationTitle(set.exerciseName)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("保存") {
+                        onSave(weight, reps, rpe)
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Add Exercise Sheet
+struct AddExerciseSheet: View {
+    let onSelect: (ExerciseTemplate) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List(ExerciseTemplate.presets) { template in
+                Button {
+                    onSelect(template)
+                    dismiss()
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(template.name)
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(AppTheme.textPrimary)
+                            Text(template.primaryMuscle.rawValue)
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                        }
+                        Spacer()
+                        Image(systemName: "plus.circle")
+                            .foregroundStyle(AppTheme.accent)
+                    }
+                }
+            }
+            .navigationTitle("选择动作")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关闭") { dismiss() }
+                }
+            }
         }
     }
 }
@@ -382,38 +404,35 @@ struct PosterPreviewSheet: View {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFit()
-                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                        .shadow(color: AppTheme.mint.opacity(0.25), radius: 18)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .padding(.horizontal)
 
                     if let tip = savedTip {
                         Text(tip)
-                            .font(.caption.bold())
-                            .foregroundStyle(AppTheme.mint)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.accent)
                     }
 
-                    HStack(spacing: 12) {
-                        Button {
-                            UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
-                            savedTip = "已尝试保存至相册（Core Image 战报渲染完成）"
-                        } label: {
-                            Label("保存高清战报", systemImage: "square.and.arrow.down.fill")
-                                .font(.subheadline.bold())
-                                .foregroundStyle(.black)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 13)
-                                .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.heroGradient))
-                        }
+                    Button {
+                        UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
+                        savedTip = "已保存至相册"
+                    } label: {
+                        Text("保存训练卡片")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(AppTheme.inkInverse)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.ink))
                     }
                     .padding(.horizontal)
                 }
                 .padding(.vertical)
             }
-            .navigationTitle("训后 AI 战报卡片")
+            .navigationTitle("训练完成")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { dismiss() }.foregroundStyle(AppTheme.mint)
+                    Button("完成") { dismiss() }
                 }
             }
         }

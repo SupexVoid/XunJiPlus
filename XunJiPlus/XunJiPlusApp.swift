@@ -8,7 +8,7 @@ struct XunJiPlusApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(store)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(store.appearanceMode.colorScheme)
         }
     }
 }

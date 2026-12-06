@@ -15,7 +15,7 @@ struct PickedVideoFile: Transferable {
     }
 }
 
-/// #1 P1 Highlight: AI Video Skeleton Form Checker (AVFoundation + Vision + Zhipu AI).
+/// #1 Highlight: Minimalist AI Video Skeleton Form Checker (AVFoundation + Vision + Zhipu AI).
 struct FormCheckView: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
@@ -36,41 +36,38 @@ struct FormCheckView: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 16) {
-                        // Top Action Controls
                         HStack(spacing: 10) {
+                            PhotosPicker(selection: $selectedVideoItem, matching: .videos) {
+                                Label("上传动作视频", systemImage: "video.badge.plus")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.inkInverse)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.ink))
+                            }
+
                             Button {
                                 runBuiltInSquatDemo()
                             } label: {
-                                Label("运行深蹲骨骼演示", systemImage: "play.rectangle.fill")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(.black)
-                                    .frame(maxWidth: .infinity)
+                                Label("深蹲演示", systemImage: "play")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.textPrimary)
+                                    .frame(width: 118)
                                     .padding(.vertical, 12)
-                                    .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.heroGradient))
-                            }
-
-                            PhotosPicker(selection: $selectedVideoItem, matching: .videos) {
-                                Label("导入视频检测", systemImage: "video.badge.plus")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(.white)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 12)
-                                    .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.cardElevated))
+                                    .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.card))
+                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppTheme.border, lineWidth: 0.7))
                             }
                         }
 
-                        // Skeleton Canvas + Live Angle HUD
                         skeletonViewport
 
-                        // Playback Controls
                         if !frames.isEmpty {
-                            HStack(spacing: 14) {
-                                Button {
-                                    togglePlay()
-                                } label: {
-                                    Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                                        .font(.title)
-                                        .foregroundStyle(AppTheme.mint)
+                            HStack(spacing: 12) {
+                                Button { togglePlay() } label: {
+                                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                                        .font(.body)
+                                        .foregroundStyle(AppTheme.textPrimary)
+                                        .frame(width: 32, height: 32)
                                 }
 
                                 Slider(
@@ -81,25 +78,24 @@ struct FormCheckView: View {
                                     in: 0...Double(max(frames.count - 1, 1)),
                                     step: 1
                                 )
-                                .tint(AppTheme.mint)
+                                .tint(AppTheme.accent)
 
                                 Text(String(format: "%.1fs", currentFrame?.timestampSec ?? 0))
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(AppTheme.textSecondary)
-                                    .frame(width: 38)
+                                    .frame(width: 34)
                             }
-                            .glassCard(cornerRadius: 16)
+                            .glassCard(cornerRadius: 14, padding: 12)
                         }
 
-                        // Biomechanics Report + Zhipu AI Critique
                         if let report {
                             reportCard(report)
                         }
                     }
-                    .padding()
+                    .padding(18)
                 }
             }
-            .navigationTitle("AI 动作视频骨骼纠错")
+            .navigationTitle("动作视频纠错")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -107,7 +103,6 @@ struct FormCheckView: View {
                         stopPlayback()
                         dismiss()
                     }
-                    .foregroundStyle(AppTheme.mint)
                 }
             }
             .onChange(of: selectedVideoItem) { _, newItem in
@@ -115,13 +110,9 @@ struct FormCheckView: View {
                 loadPickedVideo(newItem)
             }
             .onAppear {
-                if frames.isEmpty {
-                    runBuiltInSquatDemo()
-                }
+                if frames.isEmpty { runBuiltInSquatDemo() }
             }
-            .onDisappear {
-                stopPlayback()
-            }
+            .onDisappear { stopPlayback() }
         }
     }
 
@@ -132,53 +123,44 @@ struct FormCheckView: View {
 
     private var skeletonViewport: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color(red: 0.06, green: 0.08, blue: 0.13))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .stroke(AppTheme.blue.opacity(0.45), lineWidth: 1.5)
-                )
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color(red: 0.08, green: 0.09, blue: 0.11))
 
-            // Optional real video frame backdrop
             if let img = currentFrame?.previewImage {
                 Image(uiImage: img)
                     .resizable()
                     .scaledToFit()
                     .clipShape(RoundedRectangle(cornerRadius: 20))
-                    .opacity(0.68)
+                    .opacity(0.7)
             }
 
-            // Glowing Vision Skeleton Overlay
             if let frame = currentFrame {
                 SkeletonOverlayCanvas(frame: frame)
                     .clipShape(RoundedRectangle(cornerRadius: 20))
             }
 
-            // Live Biomechanics HUD Overlay
             if let frame = currentFrame {
                 VStack {
                     HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("VISION 19-KEYPOINT")
-                                .font(.system(size: 10, weight: .black, design: .monospaced))
-                                .foregroundStyle(AppTheme.mint)
-                            Text(frame.phaseLabel)
-                                .font(.caption.bold())
-                                .foregroundStyle(.white)
-                        }
-                        Spacer()
-                        Text("计数 \(frame.repCount) 次")
-                            .font(.caption.bold())
-                            .foregroundStyle(.black)
+                        Text(frame.phaseLabel)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
-                            .background(Capsule().fill(AppTheme.mint))
+                            .background(Capsule().fill(.black.opacity(0.5)))
+                        Spacer()
+                        Text("\(frame.repCount) 次")
+                            .font(.caption.bold())
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(AppTheme.accent))
                     }
                     Spacer()
-                    HStack(spacing: 10) {
-                        hudPill(label: "膝关节角", value: "\(Int(frame.kneeAngleDeg))°", color: frame.kneeAngleDeg < 100 ? AppTheme.mint : AppTheme.amber)
-                        hudPill(label: "髋关节角", value: "\(Int(frame.hipAngleDeg))°", color: AppTheme.blue)
-                        hudPill(label: "躯干前倾", value: "\(Int(frame.torsoLeanDeg))°", color: frame.torsoLeanDeg > 34 ? AppTheme.coral : AppTheme.mint)
+                    HStack(spacing: 8) {
+                        hudPill(label: "膝角", value: "\(Int(frame.kneeAngleDeg))°")
+                        hudPill(label: "髋角", value: "\(Int(frame.hipAngleDeg))°")
+                        hudPill(label: "前倾", value: "\(Int(frame.torsoLeanDeg))°")
                     }
                 }
                 .padding(14)
@@ -186,31 +168,28 @@ struct FormCheckView: View {
 
             if isAnalyzing {
                 ZStack {
-                    Color.black.opacity(0.6).clipShape(RoundedRectangle(cornerRadius: 22))
-                    VStack(spacing: 10) {
-                        ProgressView().tint(AppTheme.mint)
-                        Text("AVFoundation + Vision 正在逐帧解析骨骼...")
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
-                    }
+                    Color.black.opacity(0.55).clipShape(RoundedRectangle(cornerRadius: 20))
+                    ProgressView("Vision 骨骼解析中...")
+                        .tint(.white)
+                        .foregroundStyle(.white)
                 }
             }
         }
-        .frame(height: 350)
+        .frame(height: 330)
     }
 
-    private func hudPill(label: String, value: String, color: Color) -> some View {
-        VStack(spacing: 2) {
+    private func hudPill(label: String, value: String) -> some View {
+        HStack(spacing: 4) {
             Text(label)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.7))
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.7))
             Text(value)
-                .font(.system(size: 16, weight: .black, design: .rounded))
-                .foregroundStyle(color)
+                .font(.caption.bold().monospacedDigit())
+                .foregroundStyle(.white)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.62)))
+        .background(RoundedRectangle(cornerRadius: 10).fill(.black.opacity(0.55)))
     }
 
     private func reportCard(_ r: PoseCheckReport) -> some View {
@@ -218,51 +197,26 @@ struct FormCheckView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.exerciseName)
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                    Text("共检测 \(r.totalReps) 次 · 最小膝角 \(Int(r.minKneeAngleDeg))° · 最大前倾 \(Int(r.maxTorsoLeanDeg))°")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(AppTheme.textPrimary)
+                    Text("\(r.totalReps) 次 · 最小膝角 \(Int(r.minKneeAngleDeg))° · 最大前倾 \(Int(r.maxTorsoLeanDeg))°")
                         .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
                 Spacer()
-                Text("\(r.formScore)分")
-                    .font(.system(size: 24, weight: .black, design: .rounded))
-                    .foregroundStyle(r.formScore >= 85 ? AppTheme.mint : AppTheme.amber)
+                Text("\(r.formScore) 分")
+                    .font(.title3.bold())
+                    .foregroundStyle(AppTheme.accent)
             }
 
-            if !r.detectedIssues.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(r.detectedIssues, id: \.self) { issue in
-                        HStack(alignment: .top, spacing: 6) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.amber)
-                                .padding(.top, 2)
-                            Text(issue)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.amber)
-                        }
-                    }
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(AppTheme.amber.opacity(0.12)))
-            }
+            Divider().opacity(0.35)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Label("智谱 AI 生物力学纠错建议", systemImage: "sparkles")
-                    .font(.caption.bold())
-                    .foregroundStyle(AppTheme.mint)
-                Text(aiCritique.isEmpty ? "正在结合骨骼角度生成个性化纠错口令..." : aiCritique)
-                    .font(.subheadline)
-                    .foregroundStyle(.white)
-                    .lineSpacing(4)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.cardElevated))
+            Text(aiCritique.isEmpty ? "正在生成生物力学纠错建议..." : aiCritique)
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textPrimary)
+                .lineSpacing(4)
         }
-        .glassCard()
+        .glassCard(cornerRadius: 18, padding: 16)
     }
 
     private func runBuiltInSquatDemo() {
@@ -270,7 +224,7 @@ struct FormCheckView: View {
         isAnalyzing = true
         aiCritique = ""
         Task {
-            try? await Task.sleep(nanoseconds: 300_000_000)
+            try? await Task.sleep(nanoseconds: 250_000_000)
             let (seq, rep) = PoseAnalyzerService.makeSimulatorDemoSequence()
             self.frames = seq
             self.report = rep
@@ -348,16 +302,6 @@ struct SkeletonOverlayCanvas: View {
 
     var body: some View {
         Canvas { ctx, size in
-            // Subtle technical grid
-            for i in 1..<8 {
-                let y = size.height * CGFloat(i) / 8.0
-                var row = Path()
-                row.move(to: CGPoint(x: 0, y: y))
-                row.addLine(to: CGPoint(x: size.width, y: y))
-                ctx.stroke(row, with: .color(Color.white.opacity(0.05)), lineWidth: 1)
-            }
-
-            // Bones
             for (fromKey, toKey) in PoseAnalyzerService.boneConnections {
                 guard let a = frame.joints[fromKey], let b = frame.joints[toKey] else { continue }
                 let p1 = CGPoint(x: a.x * size.width, y: a.y * size.height)
@@ -365,25 +309,16 @@ struct SkeletonOverlayCanvas: View {
                 var bone = Path()
                 bone.move(to: p1)
                 bone.addLine(to: p2)
-                ctx.stroke(bone, with: .color(AppTheme.mint.opacity(0.9)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                ctx.stroke(bone, with: .color(AppTheme.accent), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
             }
 
-            // Barbell indicator across shoulders for squat demo
-            if let ls = frame.joints["leftShoulder"], let rs = frame.joints["rightShoulder"] {
-                let cx = ((ls.x + rs.x) / 2.0) * size.width
-                let cy = ((ls.y + rs.y) / 2.0) * size.height - 4
-                let plate = Path(ellipseIn: CGRect(x: cx - 14, y: cy - 14, width: 28, height: 28))
-                ctx.stroke(plate, with: .color(AppTheme.blue.opacity(0.85)), lineWidth: 3)
-            }
-
-            // Joints
             for (key, pt) in frame.joints {
                 let pos = CGPoint(x: pt.x * size.width, y: pt.y * size.height)
                 let isKeyAngle = key == "leftKnee" || key == "leftHip"
-                let r: CGFloat = isKeyAngle ? 7 : 4.5
+                let r: CGFloat = isKeyAngle ? 6 : 4
                 let dot = Path(ellipseIn: CGRect(x: pos.x - r, y: pos.y - r, width: r * 2, height: r * 2))
-                ctx.fill(dot, with: .color(isKeyAngle ? AppTheme.amber : .white))
-                ctx.stroke(dot, with: .color(AppTheme.mint), lineWidth: 1.5)
+                ctx.fill(dot, with: .color(.white))
+                ctx.stroke(dot, with: .color(AppTheme.accent), lineWidth: 1.5)
             }
         }
     }

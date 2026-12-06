@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Custom Core Graphics / SwiftUI Canvas Smooth Line Chart (Requirement e).
+/// Clean Minimalist Adaptive Core Graphics / Canvas Line Chart.
 struct SmoothTrendChart: View {
     let title: String
     let subtitle: String
@@ -10,12 +10,12 @@ struct SmoothTrendChart: View {
     let accentColor: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.subheadline.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(AppTheme.textPrimary)
                     Text(subtitle)
                         .font(.caption2)
                         .foregroundStyle(AppTheme.textSecondary)
@@ -23,7 +23,7 @@ struct SmoothTrendChart: View {
                 Spacer()
                 if let latest = values.last {
                     Text("\(String(format: "%.1f", latest)) \(unit)")
-                        .font(.system(size: 20, weight: .black, design: .rounded))
+                        .font(.system(size: 18, weight: .bold, design: .rounded))
                         .foregroundStyle(accentColor)
                 }
             }
@@ -35,18 +35,17 @@ struct SmoothTrendChart: View {
                     let maxVal = (values.max() ?? 1) + 0.6
                     let span = max(maxVal - minVal, 0.5)
 
-                    let padX: CGFloat = 10
-                    let padY: CGFloat = 14
+                    let padX: CGFloat = 8
+                    let padY: CGFloat = 12
                     let drawW = size.width - padX * 2
                     let drawH = size.height - padY * 2
 
-                    // Subtle horizontal grid lines
                     for step in 0...2 {
                         let y = padY + drawH * CGFloat(step) / 2.0
                         var grid = Path()
                         grid.move(to: CGPoint(x: padX, y: y))
                         grid.addLine(to: CGPoint(x: size.width - padX, y: y))
-                        ctx.stroke(grid, with: .color(Color.white.opacity(0.08)), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+                        ctx.stroke(grid, with: .color(AppTheme.border.opacity(0.6)), style: StrokeStyle(lineWidth: 0.8, dash: [3, 4]))
                     }
 
                     let points: [CGPoint] = values.enumerated().map { idx, val in
@@ -67,7 +66,6 @@ struct SmoothTrendChart: View {
                         )
                     }
 
-                    // Area gradient fill
                     var areaPath = linePath
                     areaPath.addLine(to: CGPoint(x: points.last!.x, y: size.height - padY))
                     areaPath.addLine(to: CGPoint(x: points.first!.x, y: size.height - padY))
@@ -76,42 +74,41 @@ struct SmoothTrendChart: View {
                     ctx.fill(
                         areaPath,
                         with: .linearGradient(
-                            Gradient(colors: [accentColor.opacity(0.32), accentColor.opacity(0.0)]),
+                            Gradient(colors: [accentColor.opacity(0.16), accentColor.opacity(0.0)]),
                             startPoint: CGPoint(x: 0, y: padY),
                             endPoint: CGPoint(x: 0, y: size.height)
                         )
                     )
 
-                    ctx.stroke(linePath, with: .color(accentColor), style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
+                    ctx.stroke(linePath, with: .color(accentColor), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
 
-                    // Data dots
                     for (idx, pt) in points.enumerated() {
                         let isLast = idx == points.count - 1
-                        let r: CGFloat = isLast ? 5.0 : 3.2
+                        let r: CGFloat = isLast ? 4.5 : 2.6
                         let circle = Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2))
-                        ctx.fill(circle, with: .color(isLast ? .white : accentColor))
+                        ctx.fill(circle, with: .color(isLast ? AppTheme.card : accentColor))
                         if isLast {
-                            ctx.stroke(circle, with: .color(accentColor), lineWidth: 2.5)
+                            ctx.stroke(circle, with: .color(accentColor), lineWidth: 2.2)
                         }
                     }
                 }
             }
-            .frame(height: 118)
+            .frame(height: 108)
 
             HStack {
                 if let first = labels.first {
-                    Text(first).font(.caption2).foregroundStyle(AppTheme.textSecondary)
+                    Text(first).font(.caption2).foregroundStyle(AppTheme.textTertiary)
                 }
                 Spacer()
                 if labels.count > 2 {
-                    Text(labels[labels.count / 2]).font(.caption2).foregroundStyle(AppTheme.textSecondary)
+                    Text(labels[labels.count / 2]).font(.caption2).foregroundStyle(AppTheme.textTertiary)
                     Spacer()
                 }
                 if let last = labels.last {
-                    Text(last).font(.caption2).foregroundStyle(AppTheme.textSecondary)
+                    Text(last).font(.caption2).foregroundStyle(AppTheme.textTertiary)
                 }
             }
         }
-        .glassCard()
+        .glassCard(cornerRadius: 18, padding: 16)
     }
 }
