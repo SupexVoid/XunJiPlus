@@ -86,10 +86,12 @@ struct DietView: View {
             .sheet(isPresented: $showAddMealSheet) {
                 MealEditorSheet(
                     meal: MealLog(name: "", mealType: .dinner, calories: 450, proteinG: 30, carbsG: 50, fatG: 14),
-                    isNew: true
-                ) { created in
-                    store.addMeal(created)
-                } onDelete: nil
+                    isNew: true,
+                    onSave: { created in
+                        store.addMeal(created)
+                    },
+                    onDelete: nil
+                )
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
             }
