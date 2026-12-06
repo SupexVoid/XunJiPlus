@@ -1,0 +1,38 @@
+name: iOS Xcode Build Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    name: Build XunJiPlus (iOS Simulator)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode environment
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Build XunJiPlus for iOS Simulator
+        run: |
+          xcodebuild \
+            -project XunJiPlus.xcodeproj \
+            -scheme XunJiPlus \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Verify CoreML training script (CreateML)
+        run: |
+          swift ml/TrainReadinessModel.swift
+          ls -la XunJiPlus/ML/ReadinessPredictor.mlmodel
