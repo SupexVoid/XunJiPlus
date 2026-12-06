@@ -33,3 +33,6 @@ Secrets.plist
 __pycache__/
 *.pyc
 .venv/
+
+# Downloaded simulator preview screenshots
+screenshots/

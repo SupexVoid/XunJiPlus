@@ -9,7 +9,6 @@ struct TrainView: View {
     @State private var reps: Int = 8
     @State private var rpe: Double = 8.5
 
-    @State private var showFormCheckSheet: Bool = false
     @State private var generatedPoster: UIImage?
     @State private var showPosterSheet: Bool = false
 
@@ -35,7 +34,7 @@ struct TrainView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        showFormCheckSheet = true
+                        store.isFormCheckPresented = true
                     } label: {
                         Label("动作纠错", systemImage: "figure.strengthtraining.traditional")
                             .font(.caption.bold())
@@ -55,10 +54,6 @@ struct TrainView: View {
                             .background(Capsule().fill(AppTheme.mint))
                     }
                 }
-            }
-            .sheet(isPresented: $showFormCheckSheet) {
-                FormCheckView()
-                    .environmentObject(store)
             }
             .sheet(isPresented: $showPosterSheet) {
                 if let poster = generatedPoster {
@@ -174,7 +169,7 @@ struct TrainView: View {
                 }
                 Spacer()
                 Button {
-                    showFormCheckSheet = true
+                    store.isFormCheckPresented = true
                 } label: {
                     Label("AI 视频骨骼动作纠错 →", systemImage: "video.badge.waveform")
                         .font(.caption.bold())

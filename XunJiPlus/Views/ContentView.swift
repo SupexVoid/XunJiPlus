@@ -82,8 +82,12 @@ struct ContentView: View {
         .sheet(isPresented: $store.isVoiceSheetPresented) {
             VoiceCapsuleSheet()
                 .environmentObject(store)
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.large, .medium])
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $store.isFormCheckPresented) {
+            FormCheckView()
+                .environmentObject(store)
         }
         .sheet(isPresented: $store.isSettingsPresented) {
             SettingsView()

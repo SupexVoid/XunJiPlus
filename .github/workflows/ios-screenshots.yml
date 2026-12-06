@@ -1,0 +1,88 @@
+name: iOS Simulator Screenshots Preview
+
+on:
+  workflow_dispatch:
+
+jobs:
+  capture-screenshots:
+    name: Capture 6 Real iPhone Simulator Screens
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select and boot iPhone Simulator
+        id: sim
+        run: |
+          UDID=$(python3 - <<'PY'
+          import json, subprocess
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          candidates = []
+          for runtime, devs in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      candidates.append((runtime, d["name"], d["udid"]))
+          preferred = ["iPhone 16 Pro", "iPhone 16", "iPhone 15 Pro", "iPhone 15"]
+          chosen = None
+          for pref in preferred:
+              for _, name, udid in reversed(candidates):
+                  if name == pref:
+                      chosen = udid
+                      break
+              if chosen:
+                  break
+          if not chosen and candidates:
+              chosen = candidates[-1][2]
+          print(chosen or "")
+          PY
+          )
+          echo "Selected Simulator UDID: $UDID"
+          if [ -z "$UDID" ]; then
+            echo "No available iPhone simulator found!"
+            exit 1
+          fi
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          # Clean status bar for crisp demo screenshots
+          xcrun simctl status_bar "$UDID" override --time "09:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+
+      - name: Build XunJiPlus.app for Simulator
+        run: |
+          xcodebuild \
+            -project XunJiPlus.xcodeproj \
+            -scheme XunJiPlus \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Install and capture 6 screens
+        run: |
+          UDID="${{ steps.sim.outputs.udid }}"
+          APP_PATH="build/Build/Products/Debug-iphonesimulator/XunJiPlus.app"
+          xcrun simctl install "$UDID" "$APP_PATH"
+          mkdir -p screenshots
+
+          for screen in today train diet body voice formcheck; do
+            echo "Capturing screen: $screen"
+            xcrun simctl terminate "$UDID" com.xunjiplus.app || true
+            sleep 0.5
+            xcrun simctl launch "$UDID" com.xunjiplus.app -demoScreen "$screen"
+            sleep 4
+            xcrun simctl io "$UDID" screenshot "screenshots/${screen}.png"
+          done
+
+          ls -lh screenshots/
+
+      - name: Upload screenshots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: screenshots/*.png
+          retention-days: 7

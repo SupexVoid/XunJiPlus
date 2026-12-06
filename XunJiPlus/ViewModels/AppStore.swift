@@ -8,6 +8,7 @@ final class AppStore: ObservableObject {
     @Published var selectedTab: Int = 0
     @Published var isVoiceSheetPresented: Bool = false
     @Published var isSettingsPresented: Bool = false
+    @Published var isFormCheckPresented: Bool = false
 
     // MARK: - Core Persisted Data
     @Published var userName: String = SampleData.userName
@@ -61,6 +62,39 @@ final class AppStore: ObservableObject {
         self.useLiveZhipuAPI = UserDefaults.standard.bool(forKey: "xunji_use_live_api")
         if !loadFromDisk() {
             resetToSampleData()
+        }
+        applyLaunchDemoScreenIfNeeded()
+    }
+
+    private func applyLaunchDemoScreenIfNeeded() {
+        let args = CommandLine.arguments
+        guard let idx = args.firstIndex(of: "-demoScreen"), idx + 1 < args.count else { return }
+        let screen = args[idx + 1].lowercased()
+        switch screen {
+        case "today":
+            selectedTab = 0
+        case "train":
+            selectedTab = 1
+        case "diet":
+            selectedTab = 2
+            Task { await fetchGapFillers() }
+        case "body":
+            selectedTab = 3
+            Task { await refreshBodyDiagnosis() }
+        case "voice":
+            selectedTab = 1
+            Task {
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                self.isVoiceSheetPresented = true
+            }
+        case "formcheck":
+            selectedTab = 1
+            Task {
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                self.isFormCheckPresented = true
+            }
+        default:
+            break
         }
     }
 
