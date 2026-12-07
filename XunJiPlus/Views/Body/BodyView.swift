@@ -27,7 +27,7 @@ struct BodyView: View {
     @EnvironmentObject var store: AppStore
 
     @State private var selectedRange: StatsRange = .week
-    @State private var selectedMuscle: MuscleGroup = .midLowerChest
+    @State private var selectedMuscle: MuscleGroup = .midChest
     @State private var showWeightLogSheet: Bool = false
     @State private var showDiagnosisSheet: Bool = false
     @State private var inputWeight: Double = 68.3

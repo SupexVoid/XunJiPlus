@@ -247,9 +247,9 @@ final class ZhipuAIService {
             isRescueMode: true,
             estimatedMinutes: 12,
             items: [
-                DailyPlanItem(exerciseName: "胸椎旋转 & 猫牛式拉伸", targetSets: 2, targetReps: "60秒", suggestedWeightKg: 0, muscle: .back),
+                DailyPlanItem(exerciseName: "胸椎旋转 & 猫牛式拉伸", targetSets: 2, targetReps: "60秒", suggestedWeightKg: 0, muscle: .lats),
                 DailyPlanItem(exerciseName: "弹力带面拉肩部唤醒", targetSets: 2, targetReps: "15次", suggestedWeightKg: 5, muscle: .rearDelt),
-                DailyPlanItem(exerciseName: "轻重量标准俯卧撑", targetSets: 2, targetReps: "10次", suggestedWeightKg: 0, muscle: .midLowerChest),
+                DailyPlanItem(exerciseName: "轻重量标准俯卧撑", targetSets: 2, targetReps: "10次", suggestedWeightKg: 0, muscle: .midChest),
                 DailyPlanItem(exerciseName: "泡沫轴全身放松呼吸", targetSets: 1, targetReps: "3分钟", suggestedWeightKg: 0, muscle: .abs)
             ],
             coachNote: note
@@ -619,7 +619,7 @@ final class ZhipuAIService {
     }
 
     private func buildSmartAdaptivePlan(readiness: ReadinessAssessment, fatiguedMuscles: [MuscleGroup]) -> TodayPlan {
-        if fatiguedMuscles.contains(.midLowerChest) || fatiguedMuscles.contains(.upperChest) {
+        if fatiguedMuscles.contains(.midChest) || fatiguedMuscles.contains(.upperChest) || fatiguedMuscles.contains(.lowerChest) {
             return TodayPlan(
                 title: "下肢与核心",
                 subtitle: "3 个动作 · 约 45 分钟",

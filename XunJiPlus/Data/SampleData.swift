@@ -17,9 +17,9 @@ enum SampleData {
                 date: daysAgo(26),
                 durationMinutes: 50,
                 sets: [
-                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midLowerChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], weightKg: 55, reps: 8, rpe: 8.0, timestamp: daysAgo(26)),
-                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midLowerChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], weightKg: 57.5, reps: 8, rpe: 8.5, timestamp: daysAgo(26)),
-                    WorkoutSetLog(exerciseName: "上斜哑铃卧推", primaryMuscle: .upperChest, secondaryMuscles: [.frontDelt, .triceps], weightKg: 20, reps: 10, rpe: 8.0, timestamp: daysAgo(26)),
+                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], weightKg: 55, reps: 8, rpe: 8.0, timestamp: daysAgo(26)),
+                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], weightKg: 57.5, reps: 8, rpe: 8.5, timestamp: daysAgo(26)),
+                    WorkoutSetLog(exerciseName: "上斜哑铃卧推", primaryMuscle: .upperChest, secondaryMuscles: [.midChest, .frontDelt, .triceps], weightKg: 20, reps: 10, rpe: 8.0, timestamp: daysAgo(26)),
                     WorkoutSetLog(exerciseName: "绳索下压", primaryMuscle: .triceps, weightKg: 22.5, reps: 12, rpe: 8.0, timestamp: daysAgo(26))
                 ],
                 aiSummary: "57.5kg 推举节奏稳定。"
@@ -29,9 +29,9 @@ enum SampleData {
                 date: daysAgo(23),
                 durationMinutes: 55,
                 sets: [
-                    WorkoutSetLog(exerciseName: "杠铃深蹲", primaryMuscle: .quads, secondaryMuscles: [.glutes, .hamstrings, .lowerBack], weightKg: 82.5, reps: 6, rpe: 8.0, timestamp: daysAgo(23)),
-                    WorkoutSetLog(exerciseName: "杠铃深蹲", primaryMuscle: .quads, secondaryMuscles: [.glutes, .hamstrings, .lowerBack], weightKg: 85, reps: 6, rpe: 8.5, timestamp: daysAgo(23)),
-                    WorkoutSetLog(exerciseName: "罗马尼亚硬拉", primaryMuscle: .hamstrings, secondaryMuscles: [.glutes, .lowerBack, .forearms], weightKg: 75, reps: 8, rpe: 8.0, timestamp: daysAgo(23))
+                    WorkoutSetLog(exerciseName: "杠铃深蹲", primaryMuscle: .quads, secondaryMuscles: [.upperGlutes, .lowerGlutes, .hamstrings, .lowerBack], weightKg: 82.5, reps: 6, rpe: 8.0, timestamp: daysAgo(23)),
+                    WorkoutSetLog(exerciseName: "杠铃深蹲", primaryMuscle: .quads, secondaryMuscles: [.upperGlutes, .lowerGlutes, .hamstrings, .lowerBack], weightKg: 85, reps: 6, rpe: 8.5, timestamp: daysAgo(23)),
+                    WorkoutSetLog(exerciseName: "罗马尼亚硬拉", primaryMuscle: .hamstrings, secondaryMuscles: [.lowerGlutes, .lowerBack, .forearms], weightKg: 75, reps: 8, rpe: 8.0, timestamp: daysAgo(23))
                 ],
                 aiSummary: "深蹲 85kg 稳步推进。"
             ),
@@ -40,8 +40,8 @@ enum SampleData {
                 date: daysAgo(18),
                 durationMinutes: 52,
                 sets: [
-                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midLowerChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], weightKg: 60, reps: 7, rpe: 9.0, timestamp: daysAgo(18), isPR: true),
-                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midLowerChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], weightKg: 60, reps: 6, rpe: 9.5, timestamp: daysAgo(18)),
+                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], weightKg: 60, reps: 7, rpe: 9.0, timestamp: daysAgo(18), isPR: true),
+                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], weightKg: 60, reps: 6, rpe: 9.5, timestamp: daysAgo(18)),
                     WorkoutSetLog(exerciseName: "哑铃侧平举", primaryMuscle: .sideDelt, secondaryMuscles: [.traps], weightKg: 10, reps: 12, rpe: 8.5, timestamp: daysAgo(18))
                 ],
                 aiSummary: "首次摸到 60kg 卧推。"
@@ -51,20 +51,22 @@ enum SampleData {
                 date: daysAgo(14),
                 durationMinutes: 46,
                 sets: [
-                    WorkoutSetLog(exerciseName: "高位下拉", primaryMuscle: .back, secondaryMuscles: [.biceps, .traps, .forearms], weightKg: 55, reps: 10, rpe: 8.0, timestamp: daysAgo(14)),
-                    WorkoutSetLog(exerciseName: "高位下拉", primaryMuscle: .back, secondaryMuscles: [.biceps, .traps, .forearms], weightKg: 57.5, reps: 9, rpe: 8.5, timestamp: daysAgo(14)),
-                    WorkoutSetLog(exerciseName: "哑铃弯举", primaryMuscle: .biceps, secondaryMuscles: [.forearms], weightKg: 12, reps: 10, rpe: 8.0, timestamp: daysAgo(14))
+                    WorkoutSetLog(exerciseName: "高位下拉", primaryMuscle: .lats, secondaryMuscles: [.bicepsInner, .traps, .forearms], weightKg: 55, reps: 10, rpe: 8.0, timestamp: daysAgo(14)),
+                    WorkoutSetLog(exerciseName: "高位下拉", primaryMuscle: .lats, secondaryMuscles: [.bicepsInner, .traps, .forearms], weightKg: 57.5, reps: 9, rpe: 8.5, timestamp: daysAgo(14)),
+                    WorkoutSetLog(exerciseName: "哑铃弯举", primaryMuscle: .bicepsInner, secondaryMuscles: [.bicepsOuter, .forearms], weightKg: 12, reps: 10, rpe: 8.0, timestamp: daysAgo(14))
                 ],
                 aiSummary: "背部发力感清晰。"
             ),
             WorkoutSession(
-                title: "推日 · 60kg 平台巩固",
+                title: "推日 · 上中下胸全面刺激",
                 date: daysAgo(5),
                 durationMinutes: 50,
                 sets: [
-                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midLowerChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], weightKg: 60, reps: 8, rpe: 9.0, timestamp: daysAgo(5)),
-                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midLowerChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], weightKg: 60, reps: 7, rpe: 9.0, timestamp: daysAgo(5)),
+                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], weightKg: 60, reps: 8, rpe: 9.0, timestamp: daysAgo(5)),
+                    WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], weightKg: 60, reps: 7, rpe: 9.0, timestamp: daysAgo(5)),
                     WorkoutSetLog(exerciseName: "上斜哑铃卧推", primaryMuscle: .upperChest, secondaryMuscles: [.frontDelt, .triceps], weightKg: 22, reps: 10, rpe: 8.5, timestamp: daysAgo(5)),
+                    WorkoutSetLog(exerciseName: "上斜哑铃卧推", primaryMuscle: .upperChest, secondaryMuscles: [.frontDelt, .triceps], weightKg: 22, reps: 9, rpe: 8.5, timestamp: daysAgo(5)),
+                    WorkoutSetLog(exerciseName: "双杠臂屈伸", primaryMuscle: .lowerChest, secondaryMuscles: [.triceps], weightKg: 0, reps: 10, rpe: 8.5, timestamp: daysAgo(5)),
                     WorkoutSetLog(exerciseName: "绳索下压", primaryMuscle: .triceps, weightKg: 25, reps: 12, rpe: 8.5, timestamp: daysAgo(5)),
                     WorkoutSetLog(exerciseName: "悬垂举腿", primaryMuscle: .abs, weightKg: 0, reps: 15, rpe: 8.0, timestamp: daysAgo(5))
                 ],
@@ -75,25 +77,24 @@ enum SampleData {
                 date: daysAgo(1, hour: 19),
                 durationMinutes: 52,
                 sets: [
-                    WorkoutSetLog(exerciseName: "高位下拉", primaryMuscle: .back, secondaryMuscles: [.biceps, .traps, .forearms], weightKg: 60, reps: 10, rpe: 8.5, timestamp: daysAgo(1, hour: 19)),
-                    WorkoutSetLog(exerciseName: "高位下拉", primaryMuscle: .back, secondaryMuscles: [.biceps, .traps, .forearms], weightKg: 60, reps: 9, rpe: 9.0, timestamp: daysAgo(1, hour: 19)),
-                    WorkoutSetLog(exerciseName: "面拉", primaryMuscle: .rearDelt, secondaryMuscles: [.traps, .back], weightKg: 20, reps: 15, rpe: 8.0, timestamp: daysAgo(1, hour: 19)),
-                    WorkoutSetLog(exerciseName: "哑铃弯举", primaryMuscle: .biceps, secondaryMuscles: [.forearms], weightKg: 14, reps: 10, rpe: 8.5, timestamp: daysAgo(1, hour: 19))
+                    WorkoutSetLog(exerciseName: "高位下拉", primaryMuscle: .lats, secondaryMuscles: [.bicepsInner, .traps, .forearms], weightKg: 60, reps: 10, rpe: 8.5, timestamp: daysAgo(1, hour: 19)),
+                    WorkoutSetLog(exerciseName: "高位下拉", primaryMuscle: .lats, secondaryMuscles: [.bicepsInner, .traps, .forearms], weightKg: 60, reps: 9, rpe: 9.0, timestamp: daysAgo(1, hour: 19)),
+                    WorkoutSetLog(exerciseName: "面拉", primaryMuscle: .rearDelt, secondaryMuscles: [.traps, .lats], weightKg: 20, reps: 15, rpe: 8.0, timestamp: daysAgo(1, hour: 19)),
+                    WorkoutSetLog(exerciseName: "哑铃弯举", primaryMuscle: .bicepsInner, secondaryMuscles: [.bicepsOuter, .forearms], weightKg: 14, reps: 10, rpe: 8.5, timestamp: daysAgo(1, hour: 19)),
+                    WorkoutSetLog(exerciseName: "锤式弯举", primaryMuscle: .bicepsOuter, secondaryMuscles: [.forearms], weightKg: 12, reps: 12, rpe: 8.0, timestamp: daysAgo(1, hour: 19))
                 ],
-                aiSummary: "背部、后束与二头刺激充分。"
+                aiSummary: "背阔、后束与二头内外侧刺激充分。"
             )
         ]
     }
 
-    /// Structured active workout sets (mix of completed + upcoming planned sets for a true XunJi checklist feel)
     static func makeInitialTodaySets(now: Date = Date()) -> [WorkoutSetLog] {
         [
-            WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midLowerChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], weightKg: 50, reps: 10, rpe: 7.0, timestamp: now.addingTimeInterval(-600), isPR: false, isCompleted: true),
-            WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midLowerChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], weightKg: 60, reps: 8, rpe: 8.5, timestamp: now.addingTimeInterval(-240), isPR: false, isCompleted: true),
-            WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midLowerChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], weightKg: 62.5, reps: 8, rpe: 9.0, timestamp: now, isPR: false, isCompleted: false),
+            WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], weightKg: 50, reps: 10, rpe: 7.0, timestamp: now.addingTimeInterval(-600), isPR: false, isCompleted: true),
+            WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], weightKg: 60, reps: 8, rpe: 8.5, timestamp: now.addingTimeInterval(-240), isPR: false, isCompleted: true),
+            WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], weightKg: 62.5, reps: 8, rpe: 9.0, timestamp: now, isPR: false, isCompleted: false),
             WorkoutSetLog(exerciseName: "上斜哑铃卧推", primaryMuscle: .upperChest, secondaryMuscles: [.frontDelt, .triceps], weightKg: 22, reps: 10, rpe: 8.0, timestamp: now, isPR: false, isCompleted: false),
-            WorkoutSetLog(exerciseName: "上斜哑铃卧推", primaryMuscle: .upperChest, secondaryMuscles: [.frontDelt, .triceps], weightKg: 22, reps: 10, rpe: 8.5, timestamp: now, isPR: false, isCompleted: false),
-            WorkoutSetLog(exerciseName: "绳索下压", primaryMuscle: .triceps, secondaryMuscles: [], weightKg: 25, reps: 12, rpe: 8.0, timestamp: now, isPR: false, isCompleted: false),
+            WorkoutSetLog(exerciseName: "双杠臂屈伸", primaryMuscle: .lowerChest, secondaryMuscles: [.triceps], weightKg: 0, reps: 10, rpe: 8.0, timestamp: now, isPR: false, isCompleted: false),
             WorkoutSetLog(exerciseName: "绳索下压", primaryMuscle: .triceps, secondaryMuscles: [], weightKg: 25, reps: 12, rpe: 8.5, timestamp: now, isPR: false, isCompleted: false)
         ]
     }
@@ -161,8 +162,9 @@ enum SampleData {
             isRescueMode: false,
             estimatedMinutes: 45,
             items: [
-                DailyPlanItem(exerciseName: "杠铃卧推", targetSets: 3, targetReps: "8次", suggestedWeightKg: 62.5, muscle: .midLowerChest),
+                DailyPlanItem(exerciseName: "杠铃卧推", targetSets: 3, targetReps: "8次", suggestedWeightKg: 62.5, muscle: .midChest),
                 DailyPlanItem(exerciseName: "上斜哑铃卧推", targetSets: 3, targetReps: "10次", suggestedWeightKg: 22, muscle: .upperChest),
+                DailyPlanItem(exerciseName: "双杠臂屈伸", targetSets: 3, targetReps: "10次", suggestedWeightKg: 0, muscle: .lowerChest),
                 DailyPlanItem(exerciseName: "绳索下压", targetSets: 3, targetReps: "12次", suggestedWeightKg: 25, muscle: .triceps)
             ],
             coachNote: "昨晚睡眠偏少，热身充分后再试 62.5kg。"

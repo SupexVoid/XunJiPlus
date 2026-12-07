@@ -60,7 +60,7 @@ enum WorkoutCardRenderer {
 
             // 7. Trained Muscles Chips
             drawText("今日主攻肌群", at: CGPoint(x: 78, y: 675), font: .systemFont(ofSize: 24, weight: .bold), color: UIColor.white.withAlphaComponent(0.75))
-            let muscleList = muscles.isEmpty ? [.midLowerChest, .triceps] : muscles
+            let muscleList = muscles.isEmpty ? [.midChest, .triceps] : muscles
             var chipX: CGFloat = 78
             for muscle in muscleList.prefix(4) {
                 let chipRect = CGRect(x: chipX, y: 722, width: 170, height: 56)

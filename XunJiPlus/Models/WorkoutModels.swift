@@ -1,24 +1,37 @@
 import Foundation
 
-/// Detailed 16-subdivision anatomical muscle groups inspired by XunJi (训记).
+/// Precision 19-subdivision anatomical muscle groups (XunJi atlas grade).
+/// Splits Chest into Upper / Mid / Lower, Delts into Front / Side / Rear,
+/// Biceps into Outer / Inner, Glutes into Upper / Lower, Back into Traps / Lats / Lower Back.
 enum MuscleGroup: String, CaseIterable, Codable, Identifiable {
-    // Front
+    // Chest (3 subdivisions)
     case upperChest = "上胸"
-    case midLowerChest = "中下胸"
+    case midChest = "中胸"
+    case lowerChest = "下胸"
+
+    // Shoulders (3 subdivisions)
     case frontDelt = "前束"
     case sideDelt = "中束"
-    case biceps = "二头"
-    case forearms = "小臂"
-    case abs = "腹部"
-    case quads = "股四"
-
-    // Back
-    case traps = "斜方"
     case rearDelt = "后束"
+
+    // Arms (4 subdivisions)
+    case bicepsOuter = "二头外"
+    case bicepsInner = "二头内"
     case triceps = "三头"
-    case back = "背部"
+    case forearms = "小臂"
+
+    // Core
+    case abs = "腹部"
+
+    // Back (3 subdivisions)
+    case traps = "斜方"
+    case lats = "背阔"
     case lowerBack = "下背"
-    case glutes = "臀部"
+
+    // Glutes & Legs (5 subdivisions)
+    case upperGlutes = "上臀"
+    case lowerGlutes = "下臀"
+    case quads = "股四"
     case hamstrings = "腘绳"
     case calves = "小腿"
 
@@ -26,18 +39,18 @@ enum MuscleGroup: String, CaseIterable, Codable, Identifiable {
 
     var isFrontPrimary: Bool {
         switch self {
-        case .upperChest, .midLowerChest, .frontDelt, .sideDelt, .biceps, .forearms, .abs, .quads:
+        case .upperChest, .midChest, .lowerChest, .frontDelt, .sideDelt, .bicepsOuter, .bicepsInner, .forearms, .abs, .quads:
             return true
-        case .traps, .rearDelt, .triceps, .back, .lowerBack, .glutes, .hamstrings, .calves:
+        case .traps, .rearDelt, .triceps, .lats, .lowerBack, .upperGlutes, .lowerGlutes, .hamstrings, .calves:
             return false
         }
     }
 
     var typicalRecoveryHours: Double {
         switch self {
-        case .quads, .hamstrings, .glutes, .back, .lowerBack: return 72
-        case .upperChest, .midLowerChest, .frontDelt, .traps: return 60
-        case .sideDelt, .rearDelt, .biceps, .triceps, .forearms, .abs, .calves: return 42
+        case .quads, .hamstrings, .upperGlutes, .lowerGlutes, .lats, .lowerBack: return 72
+        case .upperChest, .midChest, .lowerChest, .frontDelt, .traps: return 60
+        case .sideDelt, .rearDelt, .bicepsOuter, .bicepsInner, .triceps, .forearms, .abs, .calves: return 42
         }
     }
 }
@@ -55,7 +68,6 @@ struct WorkoutSetLog: Identifiable, Codable, Hashable {
     var isPR: Bool = false
     var isCompleted: Bool = true
 
-    /// Epley formula for estimated 1-Rep Max
     var estimated1RM: Double {
         guard reps > 1 else { return weightKg }
         return (weightKg * (1.0 + Double(reps) / 30.0) * 10).rounded() / 10
@@ -107,49 +119,55 @@ struct ExerciseTemplate: Identifiable, Hashable {
     let suggestedReps: Int
 
     static let presets: [ExerciseTemplate] = [
-        ExerciseTemplate(name: "杠铃卧推", primaryMuscle: .midLowerChest, secondaryMuscles: [.upperChest, .frontDelt, .triceps], suggestedWeight: 60, suggestedReps: 8),
-        ExerciseTemplate(name: "上斜哑铃卧推", primaryMuscle: .upperChest, secondaryMuscles: [.frontDelt, .triceps], suggestedWeight: 22, suggestedReps: 10),
-        ExerciseTemplate(name: "高位下拉", primaryMuscle: .back, secondaryMuscles: [.biceps, .traps, .forearms], suggestedWeight: 55, suggestedReps: 10),
-        ExerciseTemplate(name: "杠铃深蹲", primaryMuscle: .quads, secondaryMuscles: [.glutes, .hamstrings, .lowerBack], suggestedWeight: 90, suggestedReps: 6),
-        ExerciseTemplate(name: "罗马尼亚硬拉", primaryMuscle: .hamstrings, secondaryMuscles: [.glutes, .lowerBack, .forearms], suggestedWeight: 80, suggestedReps: 8),
+        ExerciseTemplate(name: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], suggestedWeight: 60, suggestedReps: 8),
+        ExerciseTemplate(name: "上斜哑铃卧推", primaryMuscle: .upperChest, secondaryMuscles: [.midChest, .frontDelt, .triceps], suggestedWeight: 22, suggestedReps: 10),
+        ExerciseTemplate(name: "双杠臂屈伸", primaryMuscle: .lowerChest, secondaryMuscles: [.midChest, .triceps, .frontDelt], suggestedWeight: 0, suggestedReps: 10),
+        ExerciseTemplate(name: "高位下拉", primaryMuscle: .lats, secondaryMuscles: [.bicepsInner, .traps, .forearms], suggestedWeight: 55, suggestedReps: 10),
+        ExerciseTemplate(name: "杠铃深蹲", primaryMuscle: .quads, secondaryMuscles: [.upperGlutes, .lowerGlutes, .hamstrings, .lowerBack], suggestedWeight: 90, suggestedReps: 6),
+        ExerciseTemplate(name: "罗马尼亚硬拉", primaryMuscle: .hamstrings, secondaryMuscles: [.lowerGlutes, .lowerBack, .forearms], suggestedWeight: 80, suggestedReps: 8),
         ExerciseTemplate(name: "哑铃侧平举", primaryMuscle: .sideDelt, secondaryMuscles: [.traps], suggestedWeight: 10, suggestedReps: 12),
         ExerciseTemplate(name: "绳索下压", primaryMuscle: .triceps, secondaryMuscles: [], suggestedWeight: 25, suggestedReps: 12),
-        ExerciseTemplate(name: "哑铃弯举", primaryMuscle: .biceps, secondaryMuscles: [.forearms], suggestedWeight: 12, suggestedReps: 10),
+        ExerciseTemplate(name: "锤式弯举", primaryMuscle: .bicepsOuter, secondaryMuscles: [.forearms], suggestedWeight: 12, suggestedReps: 10),
+        ExerciseTemplate(name: "哑铃弯举", primaryMuscle: .bicepsInner, secondaryMuscles: [.bicepsOuter, .forearms], suggestedWeight: 12, suggestedReps: 10),
         ExerciseTemplate(name: "悬垂举腿", primaryMuscle: .abs, secondaryMuscles: [.forearms], suggestedWeight: 0, suggestedReps: 15),
-        ExerciseTemplate(name: "面拉", primaryMuscle: .rearDelt, secondaryMuscles: [.traps, .back], suggestedWeight: 20, suggestedReps: 15)
+        ExerciseTemplate(name: "面拉", primaryMuscle: .rearDelt, secondaryMuscles: [.traps, .lats], suggestedWeight: 20, suggestedReps: 15)
     ]
 
     static func inferMuscle(for exerciseName: String) -> (MuscleGroup, [MuscleGroup]) {
         let lower = exerciseName.lowercased()
         if lower.contains("上斜") {
-            return (.upperChest, [.frontDelt, .triceps])
+            return (.upperChest, [.midChest, .frontDelt, .triceps])
+        } else if lower.contains("下斜") || lower.contains("臂屈伸") || lower.contains("下胸") {
+            return (.lowerChest, [.midChest, .triceps, .frontDelt])
         } else if lower.contains("卧推") || lower.contains("飞鸟") || lower.contains("夹胸") || lower.contains("俯卧撑") || lower.contains("bench") {
-            return (.midLowerChest, [.upperChest, .frontDelt, .triceps])
+            return (.midChest, [.upperChest, .lowerChest, .frontDelt, .triceps])
         } else if lower.contains("深蹲") || lower.contains("腿举") || lower.contains("腿屈伸") || lower.contains("squat") {
-            return (.quads, [.glutes, .hamstrings, .lowerBack])
+            return (.quads, [.upperGlutes, .lowerGlutes, .hamstrings, .lowerBack])
         } else if lower.contains("硬拉") || lower.contains("腿弯举") || lower.contains("deadlift") {
-            return (.hamstrings, [.glutes, .lowerBack, .forearms])
-        } else if lower.contains("臀推") || lower.contains("臀") {
-            return (.glutes, [.hamstrings])
+            return (.hamstrings, [.lowerGlutes, .lowerBack, .forearms])
+        } else if lower.contains("臀推") || lower.contains("外展") || lower.contains("臀") {
+            return (.upperGlutes, [.lowerGlutes, .hamstrings])
         } else if lower.contains("面拉") || lower.contains("后束") {
-            return (.rearDelt, [.traps, .back])
+            return (.rearDelt, [.traps, .lats])
         } else if lower.contains("下拉") || lower.contains("划船") || lower.contains("引体") || lower.contains("背") {
-            return (.back, [.biceps, .traps, .lowerBack])
+            return (.lats, [.bicepsInner, .traps, .lowerBack])
         } else if lower.contains("耸肩") || lower.contains("斜方") {
             return (.traps, [.forearms])
         } else if lower.contains("侧平举") {
             return (.sideDelt, [.traps])
         } else if lower.contains("推举") || lower.contains("肩") {
             return (.frontDelt, [.sideDelt, .triceps])
+        } else if lower.contains("锤式") {
+            return (.bicepsOuter, [.forearms])
         } else if lower.contains("弯举") || lower.contains("二头") {
-            return (.biceps, [.forearms])
-        } else if lower.contains("三头") || lower.contains("下压") || lower.contains("臂屈伸") {
+            return (.bicepsInner, [.bicepsOuter, .forearms])
+        } else if lower.contains("三头") || lower.contains("下压") {
             return (.triceps, [])
         } else if lower.contains("腹") || lower.contains("举腿") || lower.contains("平板") || lower.contains("核心") {
             return (.abs, [])
         } else if lower.contains("提踵") || lower.contains("小腿") {
             return (.calves, [])
         }
-        return (.midLowerChest, [.triceps])
+        return (.midChest, [.triceps])
     }
 }

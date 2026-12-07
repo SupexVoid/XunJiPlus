@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// XunJi-inspired Side-by-Side 16-Subdivision Anatomical Muscle Heatmap (#2).
-/// Features precision upper/mid-lower chest, front/side/rear delts, traps, lats,
-/// lower back, biceps, triceps, forearms, abs, glutes, quads, hamstrings & calves
-/// with clean leader-line callouts and interactive selection.
+/// High-detail XunJi-grade 19-Subdivision Anatomical Muscle Heatmap (#2).
+/// Splits Chest into Upper/Mid/Lower, Delts into Front/Side/Rear, Biceps into Outer/Inner,
+/// Back into Traps/Lats/Lower Back, Glutes into Upper/Lower, plus multi-head Quads & Calves.
 struct MuscleHeatmapView: View {
     let statuses: [MuscleRecoveryStatus]
     let rangeTitle: String
@@ -40,7 +39,7 @@ struct MuscleHeatmapView: View {
                     Text("部位概览")
                         .font(.headline)
                         .foregroundStyle(AppTheme.textPrimary)
-                    Text("人体肌肉的部位训练概况")
+                    Text("19 细分解剖肌群训练概况")
                         .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
@@ -50,57 +49,59 @@ struct MuscleHeatmapView: View {
                     .foregroundStyle(AppTheme.textTertiary)
             }
 
-            // Side-by-side Front & Back Detailed Anatomical Canvas + Leader Lines
             GeometryReader { geo in
                 let w = geo.size.width
-                let h: CGFloat = 290
-                let frontCX = w * 0.285
+                let h: CGFloat = 312
+                let frontCX = w * 0.28
                 let backCX = w * 0.725
+                let topY: CGFloat = 14
 
                 ZStack {
-                    // Vector Anatomical Figures & Callout Leader Lines
-                    Canvas { ctx, size in
-                        drawFrontAnatomy(ctx: ctx, cx: frontCX, topY: 16, scale: 1.02)
-                        drawBackAnatomy(ctx: ctx, cx: backCX, topY: 16, scale: 1.02)
-                        drawLeaderLines(ctx: ctx, frontCX: frontCX, backCX: backCX, w: w, topY: 16)
+                    Canvas { ctx, _ in
+                        drawBodyShell(ctx: ctx, cx: frontCX, topY: topY, isBack: false)
+                        drawBodyShell(ctx: ctx, cx: backCX, topY: topY, isBack: true)
+                        drawFrontMuscles(ctx: ctx, cx: frontCX, topY: topY)
+                        drawBackMuscles(ctx: ctx, cx: backCX, topY: topY)
+                        drawExactLeaderLines(ctx: ctx, frontCX: frontCX, backCX: backCX, w: w, topY: topY)
                     }
 
-                    // Tappable Left Labels (Front Figure)
-                    calloutButton(.upperChest, x: 24, y: 66, align: .leading)
-                    calloutButton(.midLowerChest, x: 24, y: 88, align: .leading)
-                    calloutButton(.biceps, x: 24, y: 128, align: .leading)
-                    calloutButton(.abs, x: 24, y: 166, align: .leading)
-                    calloutButton(.quads, x: 24, y: 224, align: .leading)
+                    // Front-Left Callouts (x = 18)
+                    callout(.upperChest, x: 18, y: 52)
+                    callout(.midChest, x: 18, y: 72)
+                    callout(.lowerChest, x: 18, y: 92)
+                    callout(.bicepsOuter, x: 20, y: 116)
+                    callout(.bicepsInner, x: 20, y: 136)
+                    callout(.abs, x: 18, y: 168)
+                    callout(.quads, x: 18, y: 206)
 
-                    // Tappable Middle-Left Labels (Front Right Side)
-                    calloutButton(.frontDelt, x: w * 0.48, y: 58, align: .center)
-                    calloutButton(.sideDelt, x: w * 0.48, y: 78, align: .center)
-                    calloutButton(.forearms, x: w * 0.48, y: 140, align: .center)
-                    calloutButton(.calves, x: w * 0.48, y: 248, align: .center)
+                    // Center Corridor Staggered Callouts (x = w * 0.502)
+                    callout(.frontDelt, x: w * 0.495, y: 46)
+                    callout(.sideDelt, x: w * 0.495, y: 66)
+                    callout(.rearDelt, x: w * 0.51, y: 88)
+                    callout(.triceps, x: w * 0.51, y: 110)
+                    callout(.forearms, x: w * 0.495, y: 134)
+                    callout(.lowerBack, x: w * 0.51, y: 162)
+                    callout(.calves, x: w * 0.50, y: 252)
 
-                    // Tappable Middle-Right Labels (Back Left Side)
-                    calloutButton(.rearDelt, x: w * 0.56, y: 98, align: .center)
-                    calloutButton(.triceps, x: w * 0.56, y: 120, align: .center)
-                    calloutButton(.lowerBack, x: w * 0.56, y: 174, align: .center)
-
-                    // Tappable Right Labels (Back Figure)
-                    calloutButton(.traps, x: w - 24, y: 64, align: .trailing)
-                    calloutButton(.back, x: w - 24, y: 112, align: .trailing)
-                    calloutButton(.glutes, x: w - 24, y: 176, align: .trailing)
-                    calloutButton(.hamstrings, x: w - 24, y: 228, align: .trailing)
+                    // Back-Right Callouts (x = w - 18)
+                    callout(.traps, x: w - 18, y: 54)
+                    callout(.lats, x: w - 18, y: 96)
+                    callout(.upperGlutes, x: w - 18, y: 148)
+                    callout(.lowerGlutes, x: w - 18, y: 170)
+                    callout(.hamstrings, x: w - 18, y: 206)
                 }
                 .frame(width: w, height: h)
             }
-            .frame(height: 290)
+            .frame(height: 312)
 
-            // Bottom Legend (Exact XunJi style)
+            // Bottom detail pill + Legend
             HStack {
                 let sel = status(for: selectedMuscle)
                 HStack(spacing: 6) {
                     Circle()
                         .fill(color(for: selectedMuscle))
                         .frame(width: 8, height: 8)
-                    Text("\(sel.muscle.rawValue)")
+                    Text(sel.muscle.rawValue)
                         .font(.caption.bold())
                         .foregroundStyle(AppTheme.textPrimary)
                     Text("· \(sel.completedSets) 组 · 恢复 \(sel.recoveryPercent)%")
@@ -114,9 +115,9 @@ struct MuscleHeatmapView: View {
                     Text("重点")
                         .font(.caption2)
                         .foregroundStyle(AppTheme.textSecondary)
-                    RoundedRectangle(cornerRadius: 2).fill(AppTheme.accent).frame(width: 10, height: 10)
-                    RoundedRectangle(cornerRadius: 2).fill(AppTheme.accentSoft).frame(width: 10, height: 10)
-                    RoundedRectangle(cornerRadius: 2).fill(AppTheme.muscleIdle).frame(width: 10, height: 10)
+                    RoundedRectangle(cornerRadius: 2).fill(AppTheme.accent).frame(width: 9, height: 9)
+                    RoundedRectangle(cornerRadius: 2).fill(AppTheme.accentSoft).frame(width: 9, height: 9)
+                    RoundedRectangle(cornerRadius: 2).fill(AppTheme.muscleIdle).frame(width: 9, height: 9)
                     Text("未练")
                         .font(.caption2)
                         .foregroundStyle(AppTheme.textSecondary)
@@ -126,333 +127,492 @@ struct MuscleHeatmapView: View {
         .glassCard(cornerRadius: 20, padding: 18)
     }
 
-    private func calloutButton(_ muscle: MuscleGroup, x: CGFloat, y: CGFloat, align: HorizontalAlignment) -> some View {
+    private func callout(_ muscle: MuscleGroup, x: CGFloat, y: CGFloat) -> some View {
         let isSelected = selectedMuscle == muscle
         return Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(.easeInOut(duration: 0.18)) {
                 selectedMuscle = muscle
             }
         } label: {
             Text(muscle.rawValue)
-                .font(.system(size: 11, weight: isSelected ? .bold : .semibold))
+                .font(.system(size: 10.5, weight: isSelected ? .bold : .semibold))
                 .foregroundStyle(labelColor(for: muscle))
-                .padding(.horizontal, isSelected ? 5 : 2)
-                .padding(.vertical, 2)
+                .padding(.horizontal, isSelected ? 4 : 1)
+                .padding(.vertical, 1.5)
                 .background(
-                    RoundedRectangle(cornerRadius: 5)
+                    RoundedRectangle(cornerRadius: 4)
                         .fill(isSelected ? AppTheme.accent.opacity(0.12) : Color.clear)
                 )
         }
         .position(x: x, y: y)
     }
 
-    // MARK: - Precision Anatomical Drawing: Front View
-    private func drawFrontAnatomy(ctx: GraphicsContext, cx: CGFloat, topY: CGFloat, scale s: CGFloat) {
-        let outline = AppTheme.textTertiary.opacity(0.35)
-        let neutral = AppTheme.muscleIdle
+    // MARK: - Smooth Athletic Body Silhouette Underlay
+    private func drawBodyShell(ctx: GraphicsContext, cx: CGFloat, topY: CGFloat, isBack: Bool) {
+        let shellFill = AppTheme.muscleIdle.opacity(0.45)
+        let shellStroke = AppTheme.textTertiary.opacity(0.28)
+        func p(_ dx: CGFloat, _ dy: CGFloat) -> CGPoint { CGPoint(x: cx + dx, y: topY + dy) }
 
-        func p(_ dx: CGFloat, _ dy: CGFloat) -> CGPoint {
-            CGPoint(x: cx + dx * s, y: topY + dy * s)
+        // Head with subtle jawline & hair crown
+        var head = Path()
+        head.move(to: p(0, 2))
+        head.addQuadCurve(to: p(11, 14), control: p(11, 2))
+        head.addQuadCurve(to: p(9, 25), control: p(11, 21))
+        head.addQuadCurve(to: p(0, 31), control: p(5, 31))
+        head.addQuadCurve(to: p(-9, 25), control: p(-5, 31))
+        head.addQuadCurve(to: p(-11, 14), control: p(-11, 21))
+        head.addQuadCurve(to: p(0, 2), control: p(-11, 2))
+        head.closeSubpath()
+        ctx.fill(head, with: .color(shellFill))
+        ctx.stroke(head, with: .color(shellStroke), lineWidth: 0.7)
+
+        // Subtle hair cap
+        var hair = Path()
+        hair.move(to: p(-10.5, 13))
+        hair.addQuadCurve(to: p(0, 1.5), control: p(-10, 2))
+        hair.addQuadCurve(to: p(10.5, 13), control: p(10, 2))
+        if isBack {
+            hair.addQuadCurve(to: p(0, 22), control: p(8, 22))
+            hair.addQuadCurve(to: p(-10.5, 13), control: p(-8, 22))
+        } else {
+            hair.addQuadCurve(to: p(0, 8), control: p(5, 7))
+            hair.addQuadCurve(to: p(-10.5, 13), control: p(-5, 7))
         }
+        hair.closeSubpath()
+        ctx.fill(hair, with: .color(AppTheme.textTertiary.opacity(0.32)))
 
-        // Head & Neck
-        let head = Path(ellipseIn: CGRect(x: cx - 12 * s, y: topY + 2 * s, width: 24 * s, height: 29 * s))
-        ctx.fill(head, with: .color(neutral))
-        let neck = Path(roundedRect: CGRect(x: cx - 6 * s, y: topY + 30 * s, width: 12 * s, height: 11 * s), cornerRadius: 3)
-        ctx.fill(neck, with: .color(neutral))
+        // Unified sculpted torso + limbs silhouette
+        var body = Path()
+        body.move(to: p(-6.5, 29))
+        body.addLine(to: p(-7, 38))
+        body.addLine(to: p(-23, 43))
+        // Left shoulder -> outer arm -> hand
+        body.addQuadCurve(to: p(-35, 58), control: p(-35, 45))
+        body.addLine(to: p(-37, 94))
+        body.addLine(to: p(-43, 131))
+        body.addQuadCurve(to: p(-45, 145), control: p(-47, 139))
+        body.addQuadCurve(to: p(-37, 145), control: p(-40, 148))
+        body.addLine(to: p(-34, 131))
+        body.addLine(to: p(-26, 97))
+        body.addLine(to: p(-22, 74))
+        // Waist -> left leg -> foot
+        body.addQuadCurve(to: p(-18, 122), control: p(-20, 100))
+        body.addQuadCurve(to: p(-22, 164), control: p(-24, 140))
+        body.addLine(to: p(-18, 198))
+        body.addQuadCurve(to: p(-18, 226), control: p(-21, 212))
+        body.addLine(to: p(-13, 260))
+        body.addQuadCurve(to: p(-17, 272), control: p(-19, 268))
+        body.addLine(to: p(-7, 272))
+        body.addLine(to: p(-6, 260))
+        body.addLine(to: p(-5, 200))
+        body.addLine(to: p(-2, 142))
+        // Crotch -> right leg -> foot
+        body.addLine(to: p(2, 142))
+        body.addLine(to: p(5, 200))
+        body.addLine(to: p(6, 260))
+        body.addLine(to: p(7, 272))
+        body.addLine(to: p(17, 272))
+        body.addQuadCurve(to: p(13, 260), control: p(19, 268))
+        body.addLine(to: p(18, 226))
+        body.addQuadCurve(to: p(18, 198), control: p(21, 212))
+        body.addLine(to: p(22, 164))
+        body.addQuadCurve(to: p(18, 122), control: p(24, 140))
+        body.addQuadCurve(to: p(22, 74), control: p(20, 100))
+        // Right inner arm -> hand -> outer arm -> right shoulder
+        body.addLine(to: p(26, 97))
+        body.addLine(to: p(34, 131))
+        body.addLine(to: p(37, 145))
+        body.addQuadCurve(to: p(45, 145), control: p(40, 148))
+        body.addQuadCurve(to: p(43, 131), control: p(47, 139))
+        body.addLine(to: p(37, 94))
+        body.addLine(to: p(35, 58))
+        body.addQuadCurve(to: p(23, 43), control: p(35, 45))
+        body.addLine(to: p(7, 38))
+        body.addLine(to: p(6.5, 29))
+        body.closeSubpath()
 
-        // Upper Traps collar (front visibility)
+        ctx.fill(body, with: .color(shellFill))
+        ctx.stroke(body, with: .color(shellStroke), lineWidth: 0.7)
+    }
+
+    // MARK: - Front 10 Sculpted Subdivisions (3-Part Chest, Front/Side Delts, Outer/Inner Biceps, Abs, 3-Head Quads, Calves)
+    private func drawFrontMuscles(ctx: GraphicsContext, cx: CGFloat, topY: CGFloat) {
+        func p(_ dx: CGFloat, _ dy: CGFloat) -> CGPoint { CGPoint(x: cx + dx, y: topY + dy) }
+
+        // Upper Traps collar (visible from front)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
             var trap = Path()
-            trap.move(to: p(6 * sg, 34))
-            trap.addLine(to: p(22 * sg, 43))
-            trap.addLine(to: p(14 * sg, 46))
-            trap.addLine(to: p(5 * sg, 41))
+            trap.move(to: p(6.5 * sg, 36))
+            trap.addLine(to: p(21 * sg, 43))
+            trap.addLine(to: p(12 * sg, 44.5))
+            trap.addLine(to: p(5.5 * sg, 41))
             trap.closeSubpath()
-            ctx.fill(trap, with: .color(color(for: .traps)))
+            fillMuscle(ctx, path: trap, muscle: .traps)
         }
 
-        // Upper Chest (上胸 — clavicular head)
+        // 1. UPPER CHEST (上胸 — clavicular fan)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
             var upperPec = Path()
-            upperPec.move(to: p(1.5 * sg, 44))
-            upperPec.addLine(to: p(21 * sg, 45))
-            upperPec.addLine(to: p(20 * sg, 55))
-            upperPec.addLine(to: p(1.5 * sg, 54))
+            upperPec.move(to: p(1.2 * sg, 45))
+            upperPec.addLine(to: p(19.5 * sg, 44.5))
+            upperPec.addQuadCurve(to: p(21 * sg, 53.5), control: p(22 * sg, 49))
+            upperPec.addLine(to: p(1.2 * sg, 53.5))
             upperPec.closeSubpath()
-            fillMuscle(ctx, path: upperPec, muscle: .upperChest, outline: outline)
+            fillMuscle(ctx, path: upperPec, muscle: .upperChest)
         }
 
-        // Mid & Lower Chest (中下胸 — sternocostal head)
+        // 2. MID CHEST (中胸 — sternal belly)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
             var midPec = Path()
-            midPec.move(to: p(1.5 * sg, 55.5))
-            midPec.addLine(to: p(20.5 * sg, 56.5))
-            midPec.addQuadCurve(to: p(16 * sg, 73), control: p(22 * sg, 69))
-            midPec.addQuadCurve(to: p(1.5 * sg, 71), control: p(8 * sg, 74))
+            midPec.move(to: p(1.2 * sg, 54.8))
+            midPec.addLine(to: p(21 * sg, 54.8))
+            midPec.addQuadCurve(to: p(19.5 * sg, 64.5), control: p(22.5 * sg, 60))
+            midPec.addLine(to: p(1.2 * sg, 64.5))
             midPec.closeSubpath()
-            fillMuscle(ctx, path: midPec, muscle: .midLowerChest, outline: outline)
+            fillMuscle(ctx, path: midPec, muscle: .midChest)
         }
 
-        // Front Delt (前束) & Side Delt (中束)
+        // 3. LOWER CHEST (下胸 — sculpted costal lower crescent)
+        for sign in [-1.0, 1.0] {
+            let sg = CGFloat(sign)
+            var lowerPec = Path()
+            lowerPec.move(to: p(1.2 * sg, 65.8))
+            lowerPec.addLine(to: p(19 * sg, 65.8))
+            lowerPec.addQuadCurve(to: p(13.5 * sg, 73.5), control: p(18 * sg, 72.5))
+            lowerPec.addQuadCurve(to: p(1.2 * sg, 71.5), control: p(6 * sg, 74.5))
+            lowerPec.closeSubpath()
+            fillMuscle(ctx, path: lowerPec, muscle: .lowerChest)
+        }
+
+        // 4. FRONT DELT (前束) & 5. SIDE DELT (中束)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
             var frontDelt = Path()
-            frontDelt.move(to: p(22 * sg, 45))
-            frontDelt.addQuadCurve(to: p(27 * sg, 63), control: p(28 * sg, 52))
-            frontDelt.addLine(to: p(21 * sg, 65))
-            frontDelt.addLine(to: p(20.5 * sg, 52))
+            frontDelt.move(to: p(21 * sg, 44.5))
+            frontDelt.addQuadCurve(to: p(28.5 * sg, 62), control: p(28.5 * sg, 51))
+            frontDelt.addLine(to: p(22 * sg, 65.5))
+            frontDelt.addLine(to: p(21 * sg, 53))
             frontDelt.closeSubpath()
-            fillMuscle(ctx, path: frontDelt, muscle: .frontDelt, outline: outline)
+            fillMuscle(ctx, path: frontDelt, muscle: .frontDelt)
 
             var sideDelt = Path()
-            sideDelt.move(to: p(25 * sg, 44))
-            sideDelt.addQuadCurve(to: p(32 * sg, 63), control: p(34 * sg, 51))
-            sideDelt.addLine(to: p(27.5 * sg, 65))
-            sideDelt.addQuadCurve(to: p(25 * sg, 44), control: p(29 * sg, 54))
+            sideDelt.move(to: p(24.5 * sg, 44))
+            sideDelt.addQuadCurve(to: p(34.5 * sg, 62.5), control: p(35.5 * sg, 50))
+            sideDelt.addLine(to: p(29 * sg, 64.5))
+            sideDelt.addQuadCurve(to: p(24.5 * sg, 44), control: p(29.5 * sg, 54))
             sideDelt.closeSubpath()
-            fillMuscle(ctx, path: sideDelt, muscle: .sideDelt, outline: outline)
+            fillMuscle(ctx, path: sideDelt, muscle: .sideDelt)
         }
 
-        // Biceps (二头) & Forearms (小臂)
+        // 6. BICEPS OUTER (二头外侧) & 7. BICEPS INNER (二头内侧)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
-            var bicep = Path()
-            bicep.move(to: p(22.5 * sg, 67))
-            bicep.addLine(to: p(31.5 * sg, 66))
-            bicep.addQuadCurve(to: p(35 * sg, 95), control: p(36 * sg, 80))
-            bicep.addLine(to: p(26 * sg, 96))
-            bicep.addQuadCurve(to: p(22.5 * sg, 67), control: p(23 * sg, 82))
-            bicep.closeSubpath()
-            fillMuscle(ctx, path: bicep, muscle: .biceps, outline: outline)
+            var bInner = Path()
+            bInner.move(to: p(22.5 * sg, 67))
+            bInner.addLine(to: p(28.5 * sg, 66.5))
+            bInner.addQuadCurve(to: p(30.5 * sg, 95.5), control: p(31.5 * sg, 81))
+            bInner.addLine(to: p(26 * sg, 96))
+            bInner.addQuadCurve(to: p(22.5 * sg, 67), control: p(23.5 * sg, 82))
+            bInner.closeSubpath()
+            fillMuscle(ctx, path: bInner, muscle: .bicepsInner)
 
-            var forearm = Path()
-            forearm.move(to: p(26.5 * sg, 98))
-            forearm.addLine(to: p(35 * sg, 97))
-            forearm.addLine(to: p(42 * sg, 130))
-            forearm.addLine(to: p(35 * sg, 132))
-            forearm.closeSubpath()
-            fillMuscle(ctx, path: forearm, muscle: .forearms, outline: outline)
+            var bOuter = Path()
+            bOuter.move(to: p(29 * sg, 66))
+            bOuter.addLine(to: p(34.5 * sg, 65))
+            bOuter.addQuadCurve(to: p(36 * sg, 94.5), control: p(37 * sg, 80))
+            bOuter.addLine(to: p(31 * sg, 95.5))
+            bOuter.addQuadCurve(to: p(29 * sg, 66), control: p(31.5 * sg, 81))
+            bOuter.closeSubpath()
+            fillMuscle(ctx, path: bOuter, muscle: .bicepsOuter)
         }
 
-        // Abs (6-pack + obliques)
-        for row in 0..<3 {
-            let y0 = 76.0 + Double(row) * 14.5
+        // 8. FOREARMS (小臂)
+        for sign in [-1.0, 1.0] {
+            let sg = CGFloat(sign)
+            var forearm = Path()
+            forearm.move(to: p(26.5 * sg, 98.5))
+            forearm.addLine(to: p(35.8 * sg, 97))
+            forearm.addQuadCurve(to: p(41.5 * sg, 129), control: p(41 * sg, 111))
+            forearm.addLine(to: p(34.8 * sg, 130))
+            forearm.addQuadCurve(to: p(26.5 * sg, 98.5), control: p(29.5 * sg, 114))
+            forearm.closeSubpath()
+            fillMuscle(ctx, path: forearm, muscle: .forearms)
+        }
+
+        // 9. ABS (腹部 — 8-pack rectus abdominis + obliques)
+        let rowY: [(CGFloat, CGFloat)] = [(76, 10), (88, 10), (100, 10.5), (112.5, 12)]
+        for (y0, hRow) in rowY {
             for sign in [-1.0, 1.0] {
                 let sg = CGFloat(sign)
                 let rect = CGRect(
-                    x: sg < 0 ? cx - 9.5 * s : cx + 1.5 * s,
-                    y: topY + CGFloat(y0) * s,
-                    width: 8 * s,
-                    height: 12 * s
+                    x: sg < 0 ? cx - 9.2 : cx + 1.2,
+                    y: topY + y0,
+                    width: 8.0,
+                    height: hRow
                 )
-                let ab = Path(roundedRect: rect, cornerRadius: 2.5)
-                fillMuscle(ctx, path: ab, muscle: .abs, outline: outline)
+                fillMuscle(ctx, path: Path(roundedRect: rect, cornerRadius: 2.6), muscle: .abs)
             }
         }
-        // Obliques
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
             var oblique = Path()
             oblique.move(to: p(11 * sg, 76))
-            oblique.addLine(to: p(18 * sg, 75))
-            oblique.addLine(to: p(17 * sg, 118))
-            oblique.addLine(to: p(11 * sg, 118))
+            oblique.addLine(to: p(18.5 * sg, 74))
+            oblique.addQuadCurve(to: p(16.5 * sg, 119), control: p(19 * sg, 97))
+            oblique.addLine(to: p(11 * sg, 119))
             oblique.closeSubpath()
-            fillMuscle(ctx, path: oblique, muscle: .abs, outline: outline)
+            fillMuscle(ctx, path: oblique, muscle: .abs)
         }
 
-        // Pelvis connector
-        var pelvis = Path()
-        pelvis.move(to: p(-18, 121))
-        pelvis.addLine(to: p(18, 121))
-        pelvis.addLine(to: p(6, 138))
-        pelvis.addLine(to: p(-6, 138))
-        pelvis.closeSubpath()
-        ctx.fill(pelvis, with: .color(neutral))
-
-        // Quads (股四头肌 — inner & outer sweep)
+        // 10. QUADS (股四头肌 — 3 sculpted heads: outer sweep + center rectus + inner VMO teardrop)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
-            var quad = Path()
-            quad.move(to: p(3 * sg, 138))
-            quad.addLine(to: p(18 * sg, 125))
-            quad.addQuadCurve(to: p(19 * sg, 195), control: p(24 * sg, 160))
-            quad.addLine(to: p(7 * sg, 196))
-            quad.addQuadCurve(to: p(3 * sg, 138), control: p(4 * sg, 168))
-            quad.closeSubpath()
-            fillMuscle(ctx, path: quad, muscle: .quads, outline: outline)
+            // Outer vastus lateralis
+            var outerQ = Path()
+            outerQ.move(to: p(16 * sg, 129))
+            outerQ.addQuadCurve(to: p(21 * sg, 162), control: p(23.5 * sg, 144))
+            outerQ.addQuadCurve(to: p(16.5 * sg, 193), control: p(20.5 * sg, 178))
+            outerQ.addLine(to: p(13 * sg, 191))
+            outerQ.addQuadCurve(to: p(16 * sg, 129), control: p(16.5 * sg, 160))
+            outerQ.closeSubpath()
+            fillMuscle(ctx, path: outerQ, muscle: .quads)
+
+            // Center rectus femoris
+            var midQ = Path()
+            midQ.move(to: p(10 * sg, 135))
+            midQ.addLine(to: p(15 * sg, 134))
+            midQ.addQuadCurve(to: p(12.5 * sg, 192), control: p(15.5 * sg, 164))
+            midQ.addLine(to: p(8.5 * sg, 191))
+            midQ.addQuadCurve(to: p(10 * sg, 135), control: p(8 * sg, 164))
+            midQ.closeSubpath()
+            fillMuscle(ctx, path: midQ, muscle: .quads)
+
+            // Inner vastus medialis (teardrop)
+            var innerQ = Path()
+            innerQ.move(to: p(3.5 * sg, 142))
+            innerQ.addLine(to: p(8.5 * sg, 141))
+            innerQ.addLine(to: p(8 * sg, 194))
+            innerQ.addQuadCurve(to: p(5.5 * sg, 195), control: p(4.5 * sg, 188))
+            innerQ.addQuadCurve(to: p(3.5 * sg, 142), control: p(3 * sg, 168))
+            innerQ.closeSubpath()
+            fillMuscle(ctx, path: innerQ, muscle: .quads)
         }
 
-        // Calves (小腿 front silhouette)
+        // Front-view Calves (小腿)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
             var calf = Path()
-            calf.move(to: p(7 * sg, 200))
-            calf.addLine(to: p(18 * sg, 200))
-            calf.addQuadCurve(to: p(14 * sg, 250), control: p(22 * sg, 224))
-            calf.addLine(to: p(8 * sg, 250))
-            calf.addQuadCurve(to: p(7 * sg, 200), control: p(6 * sg, 224))
+            calf.move(to: p(7.5 * sg, 206))
+            calf.addLine(to: p(16.5 * sg, 206))
+            calf.addQuadCurve(to: p(13.5 * sg, 254), control: p(20 * sg, 226))
+            calf.addLine(to: p(8 * sg, 254))
+            calf.addQuadCurve(to: p(7.5 * sg, 206), control: p(5.5 * sg, 226))
             calf.closeSubpath()
-            fillMuscle(ctx, path: calf, muscle: .calves, outline: outline)
+            fillMuscle(ctx, path: calf, muscle: .calves)
         }
     }
 
-    // MARK: - Precision Anatomical Drawing: Back View
-    private func drawBackAnatomy(ctx: GraphicsContext, cx: CGFloat, topY: CGFloat, scale s: CGFloat) {
-        let outline = AppTheme.textTertiary.opacity(0.35)
-        let neutral = AppTheme.muscleIdle
+    // MARK: - Back 9 Sculpted Subdivisions (Traps, Rear Delts, Lats, Lower Back, Triceps, Upper/Lower Glutes, Hamstrings, Twin Calves)
+    private func drawBackMuscles(ctx: GraphicsContext, cx: CGFloat, topY: CGFloat) {
+        func p(_ dx: CGFloat, _ dy: CGFloat) -> CGPoint { CGPoint(x: cx + dx, y: topY + dy) }
 
-        func p(_ dx: CGFloat, _ dy: CGFloat) -> CGPoint {
-            CGPoint(x: cx + dx * s, y: topY + dy * s)
-        }
-
-        // Head & Neck
-        let head = Path(ellipseIn: CGRect(x: cx - 12 * s, y: topY + 2 * s, width: 24 * s, height: 29 * s))
-        ctx.fill(head, with: .color(neutral))
-        let neck = Path(roundedRect: CGRect(x: cx - 6 * s, y: topY + 30 * s, width: 12 * s, height: 11 * s), cornerRadius: 3)
-        ctx.fill(neck, with: .color(neutral))
-
-        // Traps (斜方肌 diamond)
+        // 11. TRAPS (斜方肌 — classic kite/diamond)
         var traps = Path()
-        traps.move(to: p(0, 34))
-        traps.addLine(to: p(21, 44))
-        traps.addLine(to: p(11, 68))
-        traps.addLine(to: p(0, 82))
+        traps.move(to: p(0, 35))
+        traps.addLine(to: p(20, 44.5))
+        traps.addQuadCurve(to: p(11, 68), control: p(16, 56))
+        traps.addLine(to: p(0, 84))
         traps.addLine(to: p(-11, 68))
-        traps.addLine(to: p(-21, 44))
+        traps.addQuadCurve(to: p(-20, 44.5), control: p(-16, 56))
         traps.closeSubpath()
-        fillMuscle(ctx, path: traps, muscle: .traps, outline: outline)
+        fillMuscle(ctx, path: traps, muscle: .traps)
 
-        // Rear Delts (后束)
+        // 12. REAR DELTS (后束)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
-            var rdelt = Path()
-            rdelt.move(to: p(21 * sg, 45))
-            rdelt.addQuadCurve(to: p(32 * sg, 63), control: p(34 * sg, 50))
-            rdelt.addLine(to: p(22 * sg, 66))
-            rdelt.closeSubpath()
-            fillMuscle(ctx, path: rdelt, muscle: .rearDelt, outline: outline)
+            var rearDelt = Path()
+            rearDelt.move(to: p(21 * sg, 45))
+            rearDelt.addQuadCurve(to: p(34 * sg, 63), control: p(35.5 * sg, 50))
+            rearDelt.addLine(to: p(22.5 * sg, 66))
+            rearDelt.addQuadCurve(to: p(21 * sg, 45), control: p(20 * sg, 56))
+            rearDelt.closeSubpath()
+            fillMuscle(ctx, path: rearDelt, muscle: .rearDelt)
         }
 
-        // Back / Lats (背部 V-taper)
+        // 13. LATS & UPPER BACK (背阔肌 — wide V-taper wings)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
             var lat = Path()
-            lat.move(to: p(11 * sg, 69))
-            lat.addLine(to: p(22 * sg, 67))
-            lat.addQuadCurve(to: p(16 * sg, 108), control: p(24 * sg, 88))
-            lat.addLine(to: p(4 * sg, 104))
-            lat.addLine(to: p(1.5 * sg, 83))
+            lat.move(to: p(12 * sg, 68))
+            lat.addLine(to: p(22 * sg, 66.5))
+            lat.addQuadCurve(to: p(16.5 * sg, 108), control: p(24.5 * sg, 88))
+            lat.addLine(to: p(5 * sg, 104))
+            lat.addLine(to: p(1.5 * sg, 85))
             lat.closeSubpath()
-            fillMuscle(ctx, path: lat, muscle: .back, outline: outline)
+            fillMuscle(ctx, path: lat, muscle: .lats)
         }
 
-        // Lower Back (下背 erector spinae)
-        var lowerBack = Path()
-        lowerBack.move(to: p(-13, 106))
-        lowerBack.addLine(to: p(13, 106))
-        lowerBack.addLine(to: p(15, 125))
-        lowerBack.addLine(to: p(-15, 125))
-        lowerBack.closeSubpath()
-        fillMuscle(ctx, path: lowerBack, muscle: .lowerBack, outline: outline)
-
-        // Triceps (三头) & Forearms (小臂)
+        // 14. LOWER BACK (下背 — twin lumbar erector columns)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
-            var tri = Path()
-            tri.move(to: p(23 * sg, 68))
-            tri.addLine(to: p(32 * sg, 66))
-            tri.addQuadCurve(to: p(35 * sg, 95), control: p(36 * sg, 80))
-            tri.addLine(to: p(26 * sg, 96))
-            tri.closeSubpath()
-            fillMuscle(ctx, path: tri, muscle: .triceps, outline: outline)
+            var erector = Path()
+            erector.move(to: p(1.2 * sg, 104))
+            erector.addLine(to: p(13.5 * sg, 107))
+            erector.addLine(to: p(14.5 * sg, 124.5))
+            erector.addLine(to: p(1.2 * sg, 124.5))
+            erector.closeSubpath()
+            fillMuscle(ctx, path: erector, muscle: .lowerBack)
+        }
 
+        // 15. TRICEPS (三头 — horseshoe lateral + long head)
+        for sign in [-1.0, 1.0] {
+            let sg = CGFloat(sign)
+            var triLong = Path()
+            triLong.move(to: p(23 * sg, 67))
+            triLong.addLine(to: p(28.5 * sg, 66.5))
+            triLong.addLine(to: p(30.5 * sg, 95.5))
+            triLong.addLine(to: p(26 * sg, 96))
+            triLong.closeSubpath()
+            fillMuscle(ctx, path: triLong, muscle: .triceps)
+
+            var triLat = Path()
+            triLat.move(to: p(29 * sg, 66))
+            triLat.addLine(to: p(34.5 * sg, 65))
+            triLat.addQuadCurve(to: p(36 * sg, 94.5), control: p(37 * sg, 80))
+            triLat.addLine(to: p(31 * sg, 95.5))
+            triLat.closeSubpath()
+            fillMuscle(ctx, path: triLat, muscle: .triceps)
+
+            // Back Forearms
             var forearm = Path()
-            forearm.move(to: p(26.5 * sg, 98))
-            forearm.addLine(to: p(35 * sg, 97))
-            forearm.addLine(to: p(42 * sg, 130))
-            forearm.addLine(to: p(35 * sg, 132))
+            forearm.move(to: p(26.5 * sg, 98.5))
+            forearm.addLine(to: p(35.8 * sg, 97))
+            forearm.addQuadCurve(to: p(41.5 * sg, 129), control: p(41 * sg, 111))
+            forearm.addLine(to: p(34.8 * sg, 130))
             forearm.closeSubpath()
-            fillMuscle(ctx, path: forearm, muscle: .forearms, outline: outline)
+            fillMuscle(ctx, path: forearm, muscle: .forearms)
         }
 
-        // Glutes (臀部)
+        // 16. UPPER GLUTES (上臀 — gluteus medius fan) & 17. LOWER GLUTES (下臀 — gluteus maximus)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
-            var glute = Path()
-            glute.move(to: p(1 * sg, 127))
-            glute.addLine(to: p(18 * sg, 126))
-            glute.addQuadCurve(to: p(18 * sg, 154), control: p(23 * sg, 141))
-            glute.addQuadCurve(to: p(1 * sg, 152), control: p(9 * sg, 158))
-            glute.closeSubpath()
-            fillMuscle(ctx, path: glute, muscle: .glutes, outline: outline)
+            var uGlute = Path()
+            uGlute.move(to: p(1.2 * sg, 126.5))
+            uGlute.addLine(to: p(17.5 * sg, 126))
+            uGlute.addQuadCurve(to: p(20.5 * sg, 139.5), control: p(21 * sg, 133))
+            uGlute.addLine(to: p(1.2 * sg, 139.5))
+            uGlute.closeSubpath()
+            fillMuscle(ctx, path: uGlute, muscle: .upperGlutes)
+
+            var lGlute = Path()
+            lGlute.move(to: p(1.2 * sg, 140.8))
+            lGlute.addLine(to: p(20.5 * sg, 140.8))
+            lGlute.addQuadCurve(to: p(17 * sg, 157), control: p(21.5 * sg, 151))
+            lGlute.addQuadCurve(to: p(1.2 * sg, 154), control: p(9 * sg, 159))
+            lGlute.closeSubpath()
+            fillMuscle(ctx, path: lGlute, muscle: .lowerGlutes)
         }
 
-        // Hamstrings (腘绳肌)
+        // 18. HAMSTRINGS (腘绳肌 — dual medial/lateral bellies)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
-            var ham = Path()
-            ham.move(to: p(3 * sg, 156))
-            ham.addLine(to: p(18 * sg, 156))
-            ham.addQuadCurve(to: p(17 * sg, 198), control: p(20 * sg, 178))
-            ham.addLine(to: p(6 * sg, 198))
-            ham.closeSubpath()
-            fillMuscle(ctx, path: ham, muscle: .hamstrings, outline: outline)
+            var hOuter = Path()
+            hOuter.move(to: p(11 * sg, 159))
+            hOuter.addLine(to: p(18 * sg, 159))
+            hOuter.addQuadCurve(to: p(16.5 * sg, 197), control: p(20.5 * sg, 178))
+            hOuter.addLine(to: p(11.5 * sg, 197))
+            hOuter.closeSubpath()
+            fillMuscle(ctx, path: hOuter, muscle: .hamstrings)
+
+            var hInner = Path()
+            hInner.move(to: p(4 * sg, 158))
+            hInner.addLine(to: p(10 * sg, 159))
+            hInner.addLine(to: p(10.5 * sg, 197))
+            hInner.addLine(to: p(6 * sg, 197))
+            hInner.closeSubpath()
+            fillMuscle(ctx, path: hInner, muscle: .hamstrings)
         }
 
-        // Calves (小腿后侧)
+        // 19. CALVES (小腿 — twin gastrocnemius heads)
         for sign in [-1.0, 1.0] {
             let sg = CGFloat(sign)
-            var calf = Path()
-            calf.move(to: p(7 * sg, 202))
-            calf.addLine(to: p(18 * sg, 202))
-            calf.addQuadCurve(to: p(14 * sg, 250), control: p(23 * sg, 222))
-            calf.addLine(to: p(8 * sg, 250))
-            calf.closeSubpath()
-            fillMuscle(ctx, path: calf, muscle: .calves, outline: outline)
+            var cOuter = Path()
+            cOuter.move(to: p(12.5 * sg, 204))
+            cOuter.addQuadCurve(to: p(18.5 * sg, 224), control: p(20 * sg, 212))
+            cOuter.addQuadCurve(to: p(13.5 * sg, 248), control: p(18 * sg, 238))
+            cOuter.addLine(to: p(12 * sg, 248))
+            cOuter.closeSubpath()
+            fillMuscle(ctx, path: cOuter, muscle: .calves)
+
+            var cInner = Path()
+            cInner.move(to: p(11.5 * sg, 204))
+            cInner.addQuadCurve(to: p(6 * sg, 224), control: p(5.5 * sg, 212))
+            cInner.addQuadCurve(to: p(9.5 * sg, 248), control: p(6.5 * sg, 238))
+            cInner.addLine(to: p(11.5 * sg, 248))
+            cInner.closeSubpath()
+            fillMuscle(ctx, path: cInner, muscle: .calves)
         }
     }
 
-    private func fillMuscle(_ ctx: GraphicsContext, path: Path, muscle: MuscleGroup, outline: Color) {
+    private func fillMuscle(_ ctx: GraphicsContext, path: Path, muscle: MuscleGroup) {
         ctx.fill(path, with: .color(color(for: muscle)))
         let isSel = selectedMuscle == muscle
-        ctx.stroke(path, with: .color(isSel ? AppTheme.ink : outline), lineWidth: isSel ? 1.4 : 0.6)
+        ctx.stroke(
+            path,
+            with: .color(isSel ? AppTheme.ink : AppTheme.card),
+            lineWidth: isSel ? 1.4 : 0.9
+        )
     }
 
-    private func drawLeaderLines(ctx: GraphicsContext, frontCX: CGFloat, backCX: CGFloat, w: CGFloat, topY: CGFloat) {
-        let lineCol = AppTheme.textTertiary.opacity(0.32)
-        let lines: [(CGPoint, CGPoint)] = [
-            // Front left callouts
-            (CGPoint(x: 42, y: 66), CGPoint(x: frontCX - 10, y: topY + 50)),   // 上胸
-            (CGPoint(x: 46, y: 88), CGPoint(x: frontCX - 10, y: topY + 64)),   // 中下胸
-            (CGPoint(x: 40, y: 128), CGPoint(x: frontCX - 28, y: topY + 84)),  // 二头
-            (CGPoint(x: 40, y: 166), CGPoint(x: frontCX - 8, y: topY + 100)),  // 腹部
-            (CGPoint(x: 40, y: 224), CGPoint(x: frontCX - 14, y: topY + 168)), // 股四
-            // Front right callouts
-            (CGPoint(x: w * 0.48 - 14, y: 58), CGPoint(x: frontCX + 23, y: topY + 52)),  // 前束
-            (CGPoint(x: w * 0.48 - 14, y: 78), CGPoint(x: frontCX + 30, y: topY + 58)),  // 中束
-            (CGPoint(x: w * 0.48 - 14, y: 140), CGPoint(x: frontCX + 35, y: topY + 114)),// 小臂
-            (CGPoint(x: w * 0.48 - 14, y: 248), CGPoint(x: frontCX + 15, y: topY + 225)),// 小腿
-            // Back left callouts
-            (CGPoint(x: w * 0.56 + 14, y: 98), CGPoint(x: backCX - 27, y: topY + 58)),   // 后束
-            (CGPoint(x: w * 0.56 + 14, y: 120), CGPoint(x: backCX - 28, y: topY + 82)),  // 三头
-            (CGPoint(x: w * 0.56 + 14, y: 174), CGPoint(x: backCX - 10, y: topY + 118)), // 下背
-            // Back right callouts
-            (CGPoint(x: w - 40, y: 64), CGPoint(x: backCX + 12, y: topY + 52)),   // 斜方
-            (CGPoint(x: w - 40, y: 112), CGPoint(x: backCX + 16, y: topY + 86)),  // 背部
-            (CGPoint(x: w - 40, y: 176), CGPoint(x: backCX + 14, y: topY + 140)), // 臀部
-            (CGPoint(x: w - 40, y: 228), CGPoint(x: backCX + 14, y: topY + 178))  // 腘绳
+    // MARK: - Collision-Free Exact Leader Lines with Target Anchor Dots
+    private func drawExactLeaderLines(ctx: GraphicsContext, frontCX: CGFloat, backCX: CGFloat, w: CGFloat, topY: CGFloat) {
+        let lineColor = AppTheme.textTertiary.opacity(0.36)
+        func fp(_ dx: CGFloat, _ dy: CGFloat) -> CGPoint { CGPoint(x: frontCX + dx, y: topY + dy) }
+        func bp(_ dx: CGFloat, _ dy: CGFloat) -> CGPoint { CGPoint(x: backCX + dx, y: topY + dy) }
+
+        let routes: [[CGPoint]] = [
+            // Front-Left
+            [CGPoint(x: 34, y: 52), CGPoint(x: frontCX - 28, y: 52), fp(-10, 49)],          // 上胸
+            [CGPoint(x: 34, y: 72), CGPoint(x: frontCX - 28, y: 72), fp(-11, 59)],          // 中胸
+            [CGPoint(x: 34, y: 92), CGPoint(x: frontCX - 28, y: 92), fp(-10, 69)],          // 下胸
+            [CGPoint(x: 39, y: 116), fp(-32, 81)],                                          // 二头外
+            [CGPoint(x: 39, y: 136), fp(-26, 88)],                                          // 二头内
+            [CGPoint(x: 34, y: 168), CGPoint(x: frontCX - 24, y: 168), fp(-6, 115)],        // 腹部 (routes cleanly under left hand!)
+            [CGPoint(x: 34, y: 206), fp(-14, 168)],                                         // 股四
+
+            // Center Corridor (staggered, zero crossing)
+            [CGPoint(x: w * 0.495 - 14, y: 46), fp(24, 52)],                                // 前束
+            [CGPoint(x: w * 0.495 - 14, y: 66), fp(31, 56)],                                // 中束
+            [CGPoint(x: w * 0.51 + 14, y: 88), bp(-28, 56)],                                // 后束
+            [CGPoint(x: w * 0.51 + 14, y: 110), bp(-29, 82)],                               // 三头
+            [CGPoint(x: w * 0.495 - 14, y: 134), fp(35, 113)],                              // 小臂
+            [CGPoint(x: w * 0.51 + 14, y: 162), CGPoint(x: backCX - 26, y: 162), bp(-8, 115)], // 下背 (routes cleanly under back-left hand!)
+            [CGPoint(x: w * 0.50 - 14, y: 252), fp(13, 232)],                               // 小腿
+
+            // Back-Right
+            [CGPoint(x: w - 34, y: 54), bp(10, 48)],                                        // 斜方
+            [CGPoint(x: w - 34, y: 96), bp(16, 84)],                                        // 背阔
+            [CGPoint(x: w - 34, y: 148), bp(14, 134)],                                      // 上臀
+            [CGPoint(x: w - 34, y: 170), bp(14, 149)],                                      // 下臀
+            [CGPoint(x: w - 34, y: 206), bp(13, 178)]                                       // 腘绳
         ]
 
-        for (a, b) in lines {
-            var p = Path()
-            p.move(to: a)
-            p.addLine(to: b)
-            ctx.stroke(p, with: .color(lineCol), lineWidth: 0.7)
+        for pts in routes where pts.count >= 2 {
+            var path = Path()
+            path.move(to: pts[0])
+            for pt in pts.dropFirst() {
+                path.addLine(to: pt)
+            }
+            ctx.stroke(path, with: .color(lineColor), style: StrokeStyle(lineWidth: 0.75, lineCap: .round, lineJoin: .round))
+
+            // Subtle target dot on the exact muscle belly
+            let target = pts.last!
+            let dot = Path(ellipseIn: CGRect(x: target.x - 1.8, y: target.y - 1.8, width: 3.6, height: 3.6))
+            ctx.fill(dot, with: .color(AppTheme.card))
+            ctx.stroke(dot, with: .color(AppTheme.textSecondary.opacity(0.65)), lineWidth: 0.8)
         }
     }
 }

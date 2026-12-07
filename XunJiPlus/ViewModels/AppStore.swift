@@ -59,7 +59,7 @@ final class AppStore: ObservableObject {
 
     private var saveURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("xunji_plus_store_v2.json")
+            .appendingPathComponent("xunji_plus_store_v3.json")
     }
 
     init() {
