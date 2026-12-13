@@ -38,95 +38,10 @@ struct PlateCalculatorSheet: View {
         NavigationStack {
             ZStack {
                 AppTheme.bg.ignoresSafeArea()
-
                 VStack(spacing: 22) {
-                    // Barbell weight picker
-                    Picker("杠铃杆重", selection: $barWeight) {
-                        Text("20kg 奥杆").tag(20.0)
-                        Text("15kg 轻杆").tag(15.0)
-                        Text("10kg 曲杆").tag(10.0)
-                    }
-                    .pickerStyle(.segmented)
-
-                    // Target weight stepper
-                    VStack(spacing: 10) {
-                        Text("目标总重量")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
-
-                        HStack(spacing: 24) {
-                            Button {
-                                targetWeight = max(barWeight, targetWeight - 2.5)
-                            } label: {
-                                Image(systemName: "minus.circle.fill")
-                                    .font(.title)
-                                    .foregroundStyle(AppTheme.textSecondary)
-                            }
-
-                            Text("\(formatWeight(targetWeight)) kg")
-                                .font(.system(size: 36, weight: .bold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(AppTheme.textPrimary)
-                                .frame(minWidth: 140)
-
-                            Button {
-                                targetWeight = min(260, targetWeight + 2.5)
-                            } label: {
-                                Image(systemName: "plus.circle.fill")
-                                    .font(.title)
-                                    .foregroundStyle(AppTheme.accent)
-                            }
-                        }
-                    }
-                    .glassCard(cornerRadius: 18, padding: 18)
-
-                    // Visual Barbell Sleeve Diagram
-                    VStack(spacing: 14) {
-                        Text("单侧配片示意")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(AppTheme.textSecondary)
-
-                        HStack(spacing: 3) {
-                            // Inner shaft
-                            Rectangle()
-                                .fill(AppTheme.textTertiary.opacity(0.5))
-                                .frame(width: 44, height: 10)
-                            // Collar
-                            RoundedRectangle(cornerRadius: 2)
-                                .fill(AppTheme.textSecondary)
-                                .frame(width: 8, height: 24)
-
-                            // Plates
-                            ForEach(Array(perSidePlates.enumerated()), id: \.offset) { _, p in
-                                VStack(spacing: 3) {
-                                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                        .fill(plateColor(p))
-                                        .frame(width: plateWidth(p), height: plateHeight(p))
-                                        .overlay(
-                                            Text(formatWeight(p))
-                                                .font(.system(size: 8, weight: .bold))
-                                                .foregroundStyle(.white)
-                                                .rotationEffect(.degrees(-90))
-                                                .fixedSize()
-                                        )
-                                }
-                            }
-
-                            // Outer sleeve
-                            Rectangle()
-                                .fill(AppTheme.textTertiary.opacity(0.4))
-                                .frame(minWidth: 28, maxWidth: 60, height: 12)
-                                .clipShape(RoundedRectangle(cornerRadius: 2))
-                        }
-                        .frame(height: 112)
-
-                        Text(summaryText)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.accent)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .glassCard(cornerRadius: 18, padding: 18)
-
+                    barPicker
+                    targetWeightCard
+                    barbellDiagramCard
                     Spacer()
                 }
                 .padding(20)
@@ -139,6 +54,99 @@ struct PlateCalculatorSheet: View {
                 }
             }
         }
+    }
+
+    private var barPicker: some View {
+        Picker("杠铃杆重", selection: $barWeight) {
+            Text("20kg 奥杆").tag(20.0)
+            Text("15kg 轻杆").tag(15.0)
+            Text("10kg 曲杆").tag(10.0)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private var targetWeightCard: some View {
+        VStack(spacing: 10) {
+            Text("目标总重量")
+                .font(.caption)
+                .foregroundStyle(AppTheme.textSecondary)
+
+            HStack(spacing: 24) {
+                Button {
+                    targetWeight = max(barWeight, targetWeight - 2.5)
+                } label: {
+                    Image(systemName: "minus.circle.fill")
+                        .font(.title)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+
+                Text("\(formatWeight(targetWeight)) kg")
+                    .font(.system(size: 36, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .frame(minWidth: 140)
+
+                Button {
+                    targetWeight = min(260, targetWeight + 2.5)
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title)
+                        .foregroundStyle(AppTheme.accent)
+                }
+            }
+        }
+        .glassCard(cornerRadius: 18, padding: 18)
+    }
+
+    private var barbellDiagramCard: some View {
+        VStack(spacing: 14) {
+            Text("单侧配片示意")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.textSecondary)
+
+            barbellSleeveRow
+                .frame(height: 112)
+
+            Text(summaryText)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.accent)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .glassCard(cornerRadius: 18, padding: 18)
+    }
+
+    private var barbellSleeveRow: some View {
+        HStack(spacing: 3) {
+            Rectangle()
+                .fill(AppTheme.textTertiary.opacity(0.5))
+                .frame(width: 44, height: 10)
+
+            RoundedRectangle(cornerRadius: 2)
+                .fill(AppTheme.textSecondary)
+                .frame(width: 8, height: 24)
+
+            ForEach(Array(perSidePlates.enumerated()), id: \.offset) { _, p in
+                plateView(weight: p)
+            }
+
+            Rectangle()
+                .fill(AppTheme.textTertiary.opacity(0.4))
+                .frame(minWidth: 28, maxWidth: 60, height: 12)
+                .clipShape(RoundedRectangle(cornerRadius: 2))
+        }
+    }
+
+    private func plateView(weight p: Double) -> some View {
+        RoundedRectangle(cornerRadius: 4, style: .continuous)
+            .fill(plateColor(p))
+            .frame(width: plateWidth(p), height: plateHeight(p))
+            .overlay(
+                Text(formatWeight(p))
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(.white)
+                    .rotationEffect(.degrees(-90))
+                    .fixedSize()
+            )
     }
 
     private func plateHeight(_ p: Double) -> CGFloat {
