@@ -131,7 +131,7 @@ struct PlateCalculatorSheet: View {
 
             Rectangle()
                 .fill(AppTheme.textTertiary.opacity(0.4))
-                .frame(minWidth: 28, maxWidth: 60, height: 12)
+                .frame(minWidth: 28, maxWidth: 60, minHeight: 12, maxHeight: 12)
                 .clipShape(RoundedRectangle(cornerRadius: 2))
         }
     }
