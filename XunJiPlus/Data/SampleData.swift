@@ -90,7 +90,7 @@ enum SampleData {
 
     static func makeInitialTodaySets(now: Date = Date()) -> [WorkoutSetLog] {
         [
-            WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], weightKg: 50, reps: 10, rpe: 7.0, timestamp: now.addingTimeInterval(-600), isPR: false, isCompleted: true),
+            WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], weightKg: 50, reps: 10, rpe: 7.0, timestamp: now.addingTimeInterval(-600), isPR: false, isCompleted: true, setTag: .warmup),
             WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], weightKg: 60, reps: 8, rpe: 8.5, timestamp: now.addingTimeInterval(-240), isPR: false, isCompleted: true),
             WorkoutSetLog(exerciseName: "杠铃卧推", primaryMuscle: .midChest, secondaryMuscles: [.upperChest, .lowerChest, .frontDelt, .triceps], weightKg: 62.5, reps: 8, rpe: 9.0, timestamp: now, isPR: false, isCompleted: false),
             WorkoutSetLog(exerciseName: "上斜哑铃卧推", primaryMuscle: .upperChest, secondaryMuscles: [.frontDelt, .triceps], weightKg: 22, reps: 10, rpe: 8.0, timestamp: now, isPR: false, isCompleted: false),
@@ -145,12 +145,17 @@ enum SampleData {
             (0,  68.4, 17.0, 5.6, 4)
         ]
         return samples.map { (daysAgo, weight, fat, sleep, sore) in
-            BodyMetricLog(
+            let progress = Double(27 - daysAgo) / 27.0
+            return BodyMetricLog(
                 date: cal.date(byAdding: .day, value: -daysAgo, to: now) ?? now,
                 weightKg: weight,
                 bodyFatPercent: fat,
                 sleepHours: sleep,
-                sorenessLevel: sore
+                sorenessLevel: sore,
+                chestCm: (95.5 + progress * 1.1).roundedTo1Decimal,
+                waistCm: (79.8 - progress * 1.6).roundedTo1Decimal,
+                armCm: (34.2 + progress * 0.6).roundedTo1Decimal,
+                thighCm: (55.0 + progress * 0.8).roundedTo1Decimal
             )
         }
     }
@@ -176,6 +181,56 @@ enum SampleData {
         VoiceSamplePreset(category: "记饮食", icon: "fork.knife", transcript: "刚吃了黑椒鸡胸肉沙拉和一瓶无糖乌龙茶"),
         VoiceSamplePreset(category: "记体重", icon: "scalemass", transcript: "今早空腹体重 68.1 公斤，昨晚睡了 7 个半小时"),
         VoiceSamplePreset(category: "记组 · 上胸", icon: "figure.strengthtraining.traditional", transcript: "上斜哑铃卧推 22 公斤推了 10 个，体感挺轻松")
+    ]
+
+    static let workoutTemplates: [WorkoutTemplatePreset] = [
+        WorkoutTemplatePreset(
+            title: "推日 · 胸肩三头",
+            tag: "三分化",
+            estimatedMinutes: 50,
+            exercises: [
+                ("杠铃卧推", 4, 60, 8),
+                ("上斜哑铃卧推", 3, 22, 10),
+                ("双杠臂屈伸", 3, 0, 10),
+                ("哑铃侧平举", 3, 10, 12),
+                ("绳索下压", 3, 25, 12)
+            ]
+        ),
+        WorkoutTemplatePreset(
+            title: "拉日 · 背阔后束二头",
+            tag: "三分化",
+            estimatedMinutes: 48,
+            exercises: [
+                ("高位下拉", 4, 57.5, 10),
+                ("杠铃划船", 3, 60, 8),
+                ("面拉", 3, 20, 15),
+                ("哑铃弯举", 3, 12, 10),
+                ("锤式弯举", 3, 12, 12)
+            ]
+        ),
+        WorkoutTemplatePreset(
+            title: "腿日 · 臀腿核心",
+            tag: "三分化",
+            estimatedMinutes: 55,
+            exercises: [
+                ("杠铃深蹲", 4, 90, 6),
+                ("罗马尼亚硬拉", 3, 80, 8),
+                ("腿举", 3, 120, 10),
+                ("坐姿提踵", 3, 40, 15),
+                ("悬垂举腿", 3, 0, 15)
+            ]
+        ),
+        WorkoutTemplatePreset(
+            title: "上肢综合强化",
+            tag: "上下肢",
+            estimatedMinutes: 45,
+            exercises: [
+                ("杠铃卧推", 3, 60, 8),
+                ("高位下拉", 3, 57.5, 10),
+                ("坐姿哑铃推举", 3, 18, 10),
+                ("蝴蝶机夹胸", 3, 45, 12)
+            ]
+        )
     ]
 
     static let foodPhotoPresets: [SampleFoodPhotoPreset] = [
@@ -216,4 +271,10 @@ enum SampleData {
             )
         )
     ]
+}
+
+private extension Double {
+    var roundedTo1Decimal: Double {
+        (self * 10).rounded() / 10
+    }
 }

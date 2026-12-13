@@ -55,6 +55,48 @@ enum MuscleGroup: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+enum SetTag: String, CaseIterable, Codable, Identifiable {
+    case normal = "正式"
+    case warmup = "热身"
+    case drop = "递减"
+    case failure = "力竭"
+
+    var id: String { rawValue }
+
+    var shortBadge: String {
+        switch self {
+        case .normal: return ""
+        case .warmup: return "W"
+        case .drop: return "D"
+        case .failure: return "F"
+        }
+    }
+}
+
+enum MajorBodyRegion: String, CaseIterable, Identifiable {
+    case chest = "胸"
+    case back = "背"
+    case shoulders = "肩"
+    case arms = "手臂"
+    case core = "核心"
+    case legs = "腿臀"
+
+    var id: String { rawValue }
+}
+
+extension MuscleGroup {
+    var majorRegion: MajorBodyRegion {
+        switch self {
+        case .upperChest, .midChest, .lowerChest: return .chest
+        case .traps, .lats, .lowerBack: return .back
+        case .frontDelt, .sideDelt, .rearDelt: return .shoulders
+        case .bicepsOuter, .bicepsInner, .triceps, .forearms: return .arms
+        case .abs: return .core
+        case .upperGlutes, .lowerGlutes, .quads, .hamstrings, .calves: return .legs
+        }
+    }
+}
+
 struct WorkoutSetLog: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
     var exerciseName: String
@@ -67,6 +109,7 @@ struct WorkoutSetLog: Identifiable, Codable, Hashable {
     var timestamp: Date = Date()
     var isPR: Bool = false
     var isCompleted: Bool = true
+    var setTag: SetTag = .normal
 
     var estimated1RM: Double {
         guard reps > 1 else { return weightKg }
@@ -130,7 +173,13 @@ struct ExerciseTemplate: Identifiable, Hashable {
         ExerciseTemplate(name: "锤式弯举", primaryMuscle: .bicepsOuter, secondaryMuscles: [.forearms], suggestedWeight: 12, suggestedReps: 10),
         ExerciseTemplate(name: "哑铃弯举", primaryMuscle: .bicepsInner, secondaryMuscles: [.bicepsOuter, .forearms], suggestedWeight: 12, suggestedReps: 10),
         ExerciseTemplate(name: "悬垂举腿", primaryMuscle: .abs, secondaryMuscles: [.forearms], suggestedWeight: 0, suggestedReps: 15),
-        ExerciseTemplate(name: "面拉", primaryMuscle: .rearDelt, secondaryMuscles: [.traps, .lats], suggestedWeight: 20, suggestedReps: 15)
+        ExerciseTemplate(name: "面拉", primaryMuscle: .rearDelt, secondaryMuscles: [.traps, .lats], suggestedWeight: 20, suggestedReps: 15),
+        ExerciseTemplate(name: "蝴蝶机夹胸", primaryMuscle: .midChest, secondaryMuscles: [.upperChest], suggestedWeight: 45, suggestedReps: 12),
+        ExerciseTemplate(name: "杠铃划船", primaryMuscle: .lats, secondaryMuscles: [.lowerBack, .traps, .bicepsInner], suggestedWeight: 60, suggestedReps: 8),
+        ExerciseTemplate(name: "坐姿哑铃推举", primaryMuscle: .frontDelt, secondaryMuscles: [.sideDelt, .triceps], suggestedWeight: 18, suggestedReps: 10),
+        ExerciseTemplate(name: "腿举", primaryMuscle: .quads, secondaryMuscles: [.upperGlutes, .lowerGlutes], suggestedWeight: 120, suggestedReps: 10),
+        ExerciseTemplate(name: "坐姿提踵", primaryMuscle: .calves, secondaryMuscles: [], suggestedWeight: 40, suggestedReps: 15),
+        ExerciseTemplate(name: "杠铃臀推", primaryMuscle: .upperGlutes, secondaryMuscles: [.lowerGlutes, .hamstrings], suggestedWeight: 80, suggestedReps: 10)
     ]
 
     static func inferMuscle(for exerciseName: String) -> (MuscleGroup, [MuscleGroup]) {

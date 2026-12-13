@@ -40,8 +40,9 @@ final class AppStore: ObservableObject {
     @Published var showPRBanner: Bool = false
     @Published var prBannerText: String = ""
 
-    // MARK: - Rest Timer
+    // MARK: - Rest Timer & Live Session Clock
     @Published var restSecondsRemaining: Int = 0
+    @Published var sessionStartTime: Date = Date().addingTimeInterval(-14 * 60)
     private var restTimerTask: Task<Void, Never>?
 
     // MARK: - Diet & Body AI Outputs
@@ -59,7 +60,7 @@ final class AppStore: ObservableObject {
 
     private var saveURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("xunji_plus_store_v3.json")
+            .appendingPathComponent("xunji_plus_store_v4.json")
     }
 
     init() {
@@ -282,7 +283,129 @@ final class AppStore: ObservableObject {
         }
     }
 
+    // MARK: - XunJi Weekly Set Comparison (Last Week vs This Week) & History Helpers
+
+    func weeklyRegionSetComparisons() -> [WeeklyRegionSetComparison] {
+        let now = Date()
+        let cal = Calendar.current
+        let week1Start = cal.date(byAdding: .day, value: -7, to: now) ?? now
+        let week2Start = cal.date(byAdding: .day, value: -14, to: now) ?? now
+
+        let allSets: [(WorkoutSetLog, Date)] = historicalSessions.flatMap { s in
+            s.sets.map { ($0, s.date) }
+        } + completedActiveSets.map { ($0, $0.timestamp) }
+
+        return MajorBodyRegion.allCases.map { region in
+            let thisWeek = allSets.filter { set, date in
+                date >= week1Start && set.primaryMuscle.majorRegion == region && set.setTag != .warmup
+            }.count
+            let lastWeek = allSets.filter { set, date in
+                date >= week2Start && date < week1Start && set.primaryMuscle.majorRegion == region && set.setTag != .warmup
+            }.count
+            return WeeklyRegionSetComparison(region: region, lastWeekSets: lastWeek, thisWeekSets: thisWeek)
+        }
+    }
+
+    func trainedDayNumbers(inMonthContaining date: Date) -> Set<Int> {
+        let cal = Calendar.current
+        var days: Set<Int> = []
+        for s in historicalSessions where cal.isDate(s.date, equalTo: date, toGranularity: .month) {
+            days.insert(cal.component(.day, from: s.date))
+        }
+        if !completedActiveSets.isEmpty && cal.isDate(Date(), equalTo: date, toGranularity: .month) {
+            days.insert(cal.component(.day, from: Date()))
+        }
+        return days
+    }
+
+    func exerciseHistory(for exerciseName: String) -> [(date: Date, bestSet: WorkoutSetLog, totalSets: Int, totalVolume: Double)] {
+        var result: [(date: Date, bestSet: WorkoutSetLog, totalSets: Int, totalVolume: Double)] = []
+        for session in historicalSessions.sorted(by: { $0.date > $1.date }) {
+            let matching = session.sets.filter { $0.exerciseName == exerciseName }
+            if let best = matching.max(by: { $0.estimated1RM < $1.estimated1RM }) {
+                let vol = matching.reduce(0) { $0 + $1.volumeKg }
+                result.append((session.date, best, matching.count, vol))
+            }
+        }
+        let todayMatching = completedActiveSets.filter { $0.exerciseName == exerciseName }
+        if let best = todayMatching.max(by: { $0.estimated1RM < $1.estimated1RM }) {
+            let vol = todayMatching.reduce(0) { $0 + $1.volumeKg }
+            result.insert((Date(), best, todayMatching.count, vol), at: 0)
+        }
+        return result
+    }
+
     // MARK: - Actions: Structured Workout Logging (XunJi Flow)
+
+    func applyWorkoutTemplate(_ template: WorkoutTemplatePreset) {
+        var newSets: [WorkoutSetLog] = []
+        var planItems: [DailyPlanItem] = []
+
+        for item in template.exercises {
+            let (primary, secondary) = ExerciseTemplate.inferMuscle(for: item.name)
+            planItems.append(DailyPlanItem(
+                exerciseName: item.name,
+                targetSets: item.sets,
+                targetReps: "\(item.reps)次",
+                suggestedWeightKg: item.weight,
+                muscle: primary
+            ))
+            for idx in 0..<item.sets {
+                newSets.append(WorkoutSetLog(
+                    exerciseName: item.name,
+                    primaryMuscle: primary,
+                    secondaryMuscles: secondary,
+                    weightKg: idx == 0 && item.weight >= 40 ? max(item.weight - 10, 20) : item.weight,
+                    reps: item.reps,
+                    rpe: idx == 0 ? 7.0 : 8.5,
+                    timestamp: Date(),
+                    isPR: false,
+                    isCompleted: false,
+                    setTag: idx == 0 && item.weight >= 40 ? .warmup : .normal
+                ))
+            }
+        }
+
+        activeWorkoutSets = newSets
+        sessionStartTime = Date()
+        todayPlan = TodayPlan(
+            title: template.title,
+            subtitle: "\(template.exercises.count) 个动作 · 约 \(template.estimatedMinutes) 分钟",
+            isRescueMode: false,
+            estimatedMinutes: template.estimatedMinutes,
+            items: planItems,
+            coachNote: "已载入「\(template.title)」经典模板，祝今天顺利突破！"
+        )
+        saveToDisk()
+    }
+
+    func addCustomExercise(name: String, primary: MuscleGroup, weight: Double, reps: Int) {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        for _ in 0..<3 {
+            activeWorkoutSets.append(WorkoutSetLog(
+                exerciseName: clean,
+                primaryMuscle: primary,
+                secondaryMuscles: [],
+                weightKg: weight,
+                reps: reps,
+                rpe: 8.0,
+                timestamp: Date(),
+                isPR: false,
+                isCompleted: false
+            ))
+        }
+        saveToDisk()
+    }
+
+    func cycleSetTag(id: UUID) {
+        guard let idx = activeWorkoutSets.firstIndex(where: { $0.id == id }) else { return }
+        let all = SetTag.allCases
+        if let cur = all.firstIndex(of: activeWorkoutSets[idx].setTag) {
+            activeWorkoutSets[idx].setTag = all[(cur + 1) % all.count]
+            saveToDisk()
+        }
+    }
 
     func addExerciseToActiveSession(_ template: ExerciseTemplate) {
         for _ in 0..<3 {
@@ -324,11 +447,12 @@ final class AppStore: ObservableObject {
         saveToDisk()
     }
 
-    func updateSet(id: UUID, weightKg: Double, reps: Int, rpe: Double) {
+    func updateSet(id: UUID, weightKg: Double, reps: Int, rpe: Double, tag: SetTag? = nil) {
         guard let idx = activeWorkoutSets.firstIndex(where: { $0.id == id }) else { return }
         activeWorkoutSets[idx].weightKg = max(0, weightKg)
         activeWorkoutSets[idx].reps = max(1, reps)
         activeWorkoutSets[idx].rpe = min(max(rpe, 6.0), 10.0)
+        if let tag { activeWorkoutSets[idx].setTag = tag }
         saveToDisk()
     }
 
@@ -581,13 +705,26 @@ final class AppStore: ObservableObject {
 
     // MARK: - Actions: Body, Plan & Rescue Mode
 
-    func logBodyMetric(weightKg: Double, sleepHours: Double, soreness: Int) {
+    func logBodyMetric(
+        weightKg: Double,
+        sleepHours: Double,
+        soreness: Int,
+        bodyFatPercent: Double? = nil,
+        chestCm: Double? = nil,
+        waistCm: Double? = nil,
+        armCm: Double? = nil,
+        thighCm: Double? = nil
+    ) {
         let entry = BodyMetricLog(
             date: Date(),
             weightKg: weightKg,
-            bodyFatPercent: latestBodyMetric.bodyFatPercent,
+            bodyFatPercent: bodyFatPercent ?? latestBodyMetric.bodyFatPercent,
             sleepHours: sleepHours,
-            sorenessLevel: soreness
+            sorenessLevel: soreness,
+            chestCm: chestCm ?? latestBodyMetric.chestCm,
+            waistCm: waistCm ?? latestBodyMetric.waistCm,
+            armCm: armCm ?? latestBodyMetric.armCm,
+            thighCm: thighCm ?? latestBodyMetric.thighCm
         )
         bodyMetrics.append(entry)
         saveToDisk()

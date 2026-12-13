@@ -7,6 +7,25 @@ struct BodyMetricLog: Identifiable, Codable, Hashable {
     var bodyFatPercent: Double?
     var sleepHours: Double
     var sorenessLevel: Int // 1 ~ 5
+    var chestCm: Double?
+    var waistCm: Double?
+    var armCm: Double?
+    var thighCm: Double?
+}
+
+struct WeeklyRegionSetComparison: Identifiable {
+    var id: MajorBodyRegion { region }
+    let region: MajorBodyRegion
+    let lastWeekSets: Int
+    let thisWeekSets: Int
+}
+
+struct WorkoutTemplatePreset: Identifiable {
+    let id = UUID()
+    let title: String
+    let tag: String
+    let estimatedMinutes: Int
+    let exercises: [(name: String, sets: Int, weight: Double, reps: Int)]
 }
 
 struct MuscleRecoveryStatus: Identifiable {

@@ -4,6 +4,7 @@ import SwiftUI
 struct TodayView: View {
     @EnvironmentObject var store: AppStore
     @State private var showReadinessDetail: Bool = false
+    @State private var showTemplatesSheet: Bool = false
 
     private var formattedDate: String {
         let f = DateFormatter()
@@ -32,6 +33,12 @@ struct TodayView: View {
             .sheet(isPresented: $showReadinessDetail) {
                 readinessSheet
                     .presentationDetents([.medium])
+                    .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showTemplatesSheet) {
+                WorkoutTemplatesSheet(switchToTrainTab: true)
+                    .environmentObject(store)
+                    .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
         }
@@ -151,15 +158,11 @@ struct TodayView: View {
                     Spacer()
 
                     Button {
-                        Task { await store.regenerateSmartPlan() }
+                        showTemplatesSheet = true
                     } label: {
-                        if store.isRefreshingPlan {
-                            ProgressView().scaleEffect(0.75)
-                        } else {
-                            Text("换一套计划")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(AppTheme.accent)
-                        }
+                        Text("模板库")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(AppTheme.accent)
                     }
                 }
             }

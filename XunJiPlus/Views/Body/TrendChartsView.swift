@@ -112,3 +112,72 @@ struct SmoothTrendChart: View {
         .glassCard(cornerRadius: 18, padding: 16)
     }
 }
+
+/// XunJi-style "组数对比" (Last Week vs This Week Completed Sets per Major Region).
+struct WeeklySetsComparisonCard: View {
+    let comparisons: [WeeklyRegionSetComparison]
+
+    private var maxSets: Int {
+        max(comparisons.flatMap { [$0.lastWeekSets, $0.thisWeekSets] }.max() ?? 1, 6)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("组数对比")
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.textPrimary)
+                    Text("展示部位的具体完成组数（单位：组）")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                Spacer()
+                HStack(spacing: 10) {
+                    legend(color: AppTheme.muscleIdle, label: "上周")
+                    legend(color: AppTheme.accent, label: "本周")
+                }
+            }
+
+            HStack(alignment: .bottom, spacing: 10) {
+                ForEach(comparisons) { item in
+                    VStack(spacing: 6) {
+                        HStack(alignment: .bottom, spacing: 4) {
+                            barColumn(value: item.lastWeekSets, color: AppTheme.muscleIdle)
+                            barColumn(value: item.thisWeekSets, color: AppTheme.accent)
+                        }
+                        .frame(height: 92, alignment: .bottom)
+
+                        Text(item.region.rawValue)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.top, 4)
+        }
+        .glassCard(cornerRadius: 20, padding: 18)
+    }
+
+    private func barColumn(value: Int, color: Color) -> some View {
+        let ratio = CGFloat(value) / CGFloat(maxSets)
+        return VStack(spacing: 3) {
+            if value > 0 {
+                Text("\(value)")
+                    .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(color)
+                .frame(width: 11, height: max(ratio * 74, value > 0 ? 6 : 2))
+        }
+    }
+
+    private func legend(color: Color, label: String) -> some View {
+        HStack(spacing: 4) {
+            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 8, height: 8)
+            Text(label).font(.caption2).foregroundStyle(AppTheme.textSecondary)
+        }
+    }
+}

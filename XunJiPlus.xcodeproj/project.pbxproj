@@ -30,7 +30,9 @@
 		7DE287ABA7CDCDB06FF17FF9 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53578D541B5B202DA37E8EF /* SettingsView.swift */; };
 		ECE56E24442B520326F1326E /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5BAA271CB38A257137A7012 /* TodayView.swift */; };
 		3F511A97066683F537588892 /* FormCheckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D84A9E90BA8384915236752 /* FormCheckView.swift */; };
+		40A386545478093D714DCABE /* PlateCalculatorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D146B3095CF0C08737D391C3 /* PlateCalculatorSheet.swift */; };
 		4125761D545FA07CD52599BA /* TrainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1F4B204E1FA7A6350BBD22 /* TrainView.swift */; };
+		FF18DCF5751E757C94CBAB9E /* WorkoutTemplatesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BC49AEEAB0CFD2804EDAA4C /* WorkoutTemplatesSheet.swift */; };
 		A6070B9CF28E71610AA267AE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 59DAA59D477A91E75E0468AF /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -59,7 +61,9 @@
 		C53578D541B5B202DA37E8EF /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		D5BAA271CB38A257137A7012 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		5D84A9E90BA8384915236752 /* FormCheckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormCheckView.swift; sourceTree = "<group>"; };
+		D146B3095CF0C08737D391C3 /* PlateCalculatorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlateCalculatorSheet.swift; sourceTree = "<group>"; };
 		8A1F4B204E1FA7A6350BBD22 /* TrainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainView.swift; sourceTree = "<group>"; };
+		8BC49AEEAB0CFD2804EDAA4C /* WorkoutTemplatesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTemplatesSheet.swift; sourceTree = "<group>"; };
 		59DAA59D477A91E75E0468AF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		770C5B730A8FBE3C009C5372 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -223,7 +227,9 @@
 			isa = PBXGroup;
 			children = (
 				5D84A9E90BA8384915236752 /* FormCheckView.swift */,
+				D146B3095CF0C08737D391C3 /* PlateCalculatorSheet.swift */,
 				8A1F4B204E1FA7A6350BBD22 /* TrainView.swift */,
+				8BC49AEEAB0CFD2804EDAA4C /* WorkoutTemplatesSheet.swift */,
 			);
 			path = Train;
 			sourceTree = "<group>";
@@ -316,7 +322,9 @@
 				7DE287ABA7CDCDB06FF17FF9 /* SettingsView.swift in Sources */,
 				ECE56E24442B520326F1326E /* TodayView.swift in Sources */,
 				3F511A97066683F537588892 /* FormCheckView.swift in Sources */,
+				40A386545478093D714DCABE /* PlateCalculatorSheet.swift in Sources */,
 				4125761D545FA07CD52599BA /* TrainView.swift in Sources */,
+				FF18DCF5751E757C94CBAB9E /* WorkoutTemplatesSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
