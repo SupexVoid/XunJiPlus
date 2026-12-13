@@ -21,7 +21,7 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks
 
-      - name: Build XunJiPlus for iOS Simulator
+      - name: Build XunJiPlus for iOS Simulator and verify CoreML bundle
         run: |
           xcodebuild \
             -project XunJiPlus.xcodeproj \
@@ -29,8 +29,10 @@ jobs:
             -configuration Debug \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             build
+          ls -la build/Build/Products/Debug-iphonesimulator/XunJiPlus.app/ReadinessPredictor.mlmodelc
 
       - name: Verify CoreML training script (CreateML)
         run: |

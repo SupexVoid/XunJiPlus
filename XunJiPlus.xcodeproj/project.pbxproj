@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0BA0A1A432173F681BA2E680 /* XunJiPlusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A587BEEE99356DD65E0976F /* XunJiPlusApp.swift */; };
 		17127D1165C26C9426F113A5 /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B03559E0367E08E909755B3 /* SampleData.swift */; };
+		D5D7E8E0C71ECDA1D52D1AD6 /* ReadinessPredictor.mlmodel in Sources */ = {isa = PBXBuildFile; fileRef = FE7103DB04DD248A5A683100 /* ReadinessPredictor.mlmodel */; };
 		1F91A7826381F479A94F3FF6 /* AICoachModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ACFC8386DF8E09492A7258 /* AICoachModels.swift */; };
 		0F9B84CA91F21A57FDC95FAD /* BodyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 938FBB72BB67243664D84974 /* BodyModels.swift */; };
 		529A8EBAE9F5FBF52DEF139C /* DietModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F215CFAE349CDBDA9FB2D1B /* DietModels.swift */; };
@@ -37,6 +38,7 @@
 		FB3E3A57A5A3BE7CB8348097 /* XunJiPlus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = XunJiPlus.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3A587BEEE99356DD65E0976F /* XunJiPlusApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XunJiPlusApp.swift; sourceTree = "<group>"; };
 		6B03559E0367E08E909755B3 /* SampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleData.swift; sourceTree = "<group>"; };
+		FE7103DB04DD248A5A683100 /* ReadinessPredictor.mlmodel */ = {isa = PBXFileReference; lastKnownFileType = file.mlmodel; path = ReadinessPredictor.mlmodel; sourceTree = "<group>"; };
 		B1ACFC8386DF8E09492A7258 /* AICoachModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AICoachModels.swift; sourceTree = "<group>"; };
 		938FBB72BB67243664D84974 /* BodyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyModels.swift; sourceTree = "<group>"; };
 		9F215CFAE349CDBDA9FB2D1B /* DietModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DietModels.swift; sourceTree = "<group>"; };
@@ -93,6 +95,7 @@
 			isa = PBXGroup;
 			children = (
 				6D073E8790EA5B8BEFB0DD4C /* Data */,
+				FA38553B9E58BAF91D55EA70 /* ML */,
 				A1C86A29E589D48EC70B6A32 /* Models */,
 				609874F33224C0C09F1FEE42 /* Services */,
 				30E55226AA05E8C3B80D9DCF /* Theme */,
@@ -111,6 +114,14 @@
 				6B03559E0367E08E909755B3 /* SampleData.swift */,
 			);
 			path = Data;
+			sourceTree = "<group>";
+		};
+		FA38553B9E58BAF91D55EA70 /* ML */ = {
+			isa = PBXGroup;
+			children = (
+				FE7103DB04DD248A5A683100 /* ReadinessPredictor.mlmodel */,
+			);
+			path = ML;
 			sourceTree = "<group>";
 		};
 		A1C86A29E589D48EC70B6A32 /* Models */ = {
@@ -284,6 +295,7 @@
 			files = (
 				0BA0A1A432173F681BA2E680 /* XunJiPlusApp.swift in Sources */,
 				17127D1165C26C9426F113A5 /* SampleData.swift in Sources */,
+				D5D7E8E0C71ECDA1D52D1AD6 /* ReadinessPredictor.mlmodel in Sources */,
 				1F91A7826381F479A94F3FF6 /* AICoachModels.swift in Sources */,
 				0F9B84CA91F21A57FDC95FAD /* BodyModels.swift in Sources */,
 				529A8EBAE9F5FBF52DEF139C /* DietModels.swift in Sources */,
@@ -350,6 +362,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				COREML_CODEGEN_LANGUAGE = None;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = XunJiPlus/Info.plist;
@@ -372,6 +385,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				COREML_CODEGEN_LANGUAGE = None;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = XunJiPlus/Info.plist;
