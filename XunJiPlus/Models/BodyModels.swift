@@ -20,12 +20,44 @@ struct WeeklyRegionSetComparison: Identifiable {
     let thisWeekSets: Int
 }
 
-struct WorkoutTemplatePreset: Identifiable {
-    let id = UUID()
-    let title: String
-    let tag: String
-    let estimatedMinutes: Int
-    let exercises: [(name: String, sets: Int, weight: Double, reps: Int)]
+struct TemplateExerciseItem: Identifiable, Codable, Hashable {
+    var id: UUID = UUID()
+    var name: String
+    var sets: Int
+    var weight: Double
+    var reps: Int
+}
+
+struct WorkoutTemplatePreset: Identifiable, Codable, Hashable {
+    var id: UUID = UUID()
+    var title: String
+    var tag: String
+    var estimatedMinutes: Int
+    var exercises: [TemplateExerciseItem]
+    var isOfficial: Bool = false
+    var isCustom: Bool = false
+
+    var exerciseSummaryText: String {
+        exercises.map(\.name).joined(separator: ",")
+    }
+}
+
+struct TrainingMemo: Identifiable, Codable, Hashable {
+    var id: UUID = UUID()
+    var title: String
+    var content: String
+    var updatedAt: Date = Date()
+}
+
+struct UserProfile: Codable {
+    var nickname: String = "小李"
+    var xunjiID: String = "8653409"
+    var isMale: Bool = true
+    var showPeriodTracker: Bool = true
+    var appleHealthSynced: Bool = true
+    var fastingActive: Bool = false
+    var fastingStartTime: Date? = nil
+    var fastingTargetHours: Int = 16
 }
 
 struct MuscleRecoveryStatus: Identifiable {

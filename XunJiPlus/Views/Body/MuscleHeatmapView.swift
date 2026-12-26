@@ -94,34 +94,51 @@ struct MuscleHeatmapView: View {
             }
             .frame(height: 312)
 
-            // Bottom detail pill + Legend
-            HStack {
+            // Bottom detail pill + Legend + AI Muscle Recovery Advice
+            VStack(alignment: .leading, spacing: 8) {
                 let sel = status(for: selectedMuscle)
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(color(for: selectedMuscle))
-                        .frame(width: 8, height: 8)
-                    Text(sel.muscle.rawValue)
-                        .font(.caption.bold())
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text("· \(sel.completedSets) 组 · 恢复 \(sel.recoveryPercent)%")
+                HStack {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(color(for: selectedMuscle))
+                            .frame(width: 8, height: 8)
+                        Text(sel.muscle.rawValue)
+                            .font(.caption.bold())
+                            .foregroundStyle(AppTheme.textPrimary)
+                        Text("· \(sel.completedSets) 组 · 恢复 \(sel.recoveryPercent)%")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+
+                    Spacer()
+
+                    HStack(spacing: 4) {
+                        Text("重点")
+                            .font(.caption2)
+                            .foregroundStyle(AppTheme.textSecondary)
+                        RoundedRectangle(cornerRadius: 2).fill(AppTheme.accent).frame(width: 9, height: 9)
+                        RoundedRectangle(cornerRadius: 2).fill(AppTheme.accentSoft).frame(width: 9, height: 9)
+                        RoundedRectangle(cornerRadius: 2).fill(AppTheme.muscleIdle).frame(width: 9, height: 9)
+                        Text("未练")
+                            .font(.caption2)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                }
+
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "sparkles")
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.accentBright)
+                        .padding(.top, 2)
+                    Text(sel.aiAdvice)
                         .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
+                        .lineSpacing(2)
                 }
-
-                Spacer()
-
-                HStack(spacing: 4) {
-                    Text("重点")
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    RoundedRectangle(cornerRadius: 2).fill(AppTheme.accent).frame(width: 9, height: 9)
-                    RoundedRectangle(cornerRadius: 2).fill(AppTheme.accentSoft).frame(width: 9, height: 9)
-                    RoundedRectangle(cornerRadius: 2).fill(AppTheme.muscleIdle).frame(width: 9, height: 9)
-                    Text("未练")
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 10).fill(AppTheme.cardElevated))
             }
         }
         .glassCard(cornerRadius: 20, padding: 18)

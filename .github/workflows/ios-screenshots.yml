@@ -5,7 +5,7 @@ on:
 
 jobs:
   capture-screenshots:
-    name: Capture 6 Real iPhone Simulator Screens
+    name: Capture Real iPhone Simulator Screens
     runs-on: macos-15
 
     steps:
@@ -47,8 +47,7 @@ jobs:
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
-          # Clean status bar for crisp demo screenshots
-          xcrun simctl status_bar "$UDID" override --time "09:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          xcrun simctl status_bar "$UDID" override --time "14:09" --batteryState charged --batteryLevel 96 --wifiBars 3 --cellularBars 4 || true
 
       - name: Build XunJiPlus.app for Simulator
         run: |
@@ -62,16 +61,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Install and capture 6 screens
+      - name: Install and capture core screens
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
           APP_PATH="build/Build/Products/Debug-iphonesimulator/XunJiPlus.app"
           xcrun simctl install "$UDID" "$APP_PATH"
           mkdir -p screenshots
 
-          # Capture 6 core screens in clean Light Mode
+          # Capture all key screens in crisp Light Mode
           xcrun simctl ui "$UDID" appearance light || true
-          for screen in today train diet body voice formcheck; do
+          for screen in today history profile stats exercises train diet formcheck voice; do
             echo "Capturing light screen: $screen"
             xcrun simctl terminate "$UDID" com.xunjiplus.app || true
             sleep 0.5
@@ -79,14 +78,6 @@ jobs:
             sleep 3.5
             xcrun simctl io "$UDID" screenshot "screenshots/${screen}.png"
           done
-
-          # Capture bonus Dark Mode adaptive preview
-          xcrun simctl ui "$UDID" appearance dark || true
-          xcrun simctl terminate "$UDID" com.xunjiplus.app || true
-          sleep 0.5
-          xcrun simctl launch "$UDID" com.xunjiplus.app -demoScreen today -appearance dark
-          sleep 3.5
-          xcrun simctl io "$UDID" screenshot "screenshots/today_dark.png"
 
           ls -lh screenshots/
 

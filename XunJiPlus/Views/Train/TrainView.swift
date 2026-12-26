@@ -1,14 +1,14 @@
 import SwiftUI
 import UIKit
 
-/// True XunJi-style Clear Set-by-Set Workout Logger with:
-/// - Live elapsed workout timer & adjustable rest countdown
-/// - Set tags (Warmup W / Normal / Drop D / Failure F)
-/// - Tappable Exercise History & PR Sheet
-/// - Barbell Plate Calculator & Split Template Library
-/// - Unobtrusive AI Coach Strip & Auxiliary Voice Helper
+/// Live XunJi-grade Active Workout Logger launched by the floating blue "训练" button:
+/// - Live elapsed session clock & adjustable rest countdown (-15s / +15s)
+/// - Set tags (W / Normal / D / F), Superset badge, Auto-Warmup generator & Exercise Menu
+/// - Full non-truncated SSE Streaming AI Coach Strip with 1-tap 3-Persona Switcher & TTS
+/// - Save-as-Template, Barbell Plate Calculator, Exercise History + %1RM Load Table, Minimalist Poster
 struct TrainView: View {
     @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
 
     @State private var editingSet: WorkoutSetLog?
     @State private var historyExerciseName: String?
@@ -16,6 +16,8 @@ struct TrainView: View {
     @State private var showPlateCalculator: Bool = false
     @State private var plateCalcWeight: Double = 62.5
     @State private var showTemplatesSheet: Bool = false
+    @State private var showSaveTemplateSheet: Bool = false
+    @State private var newTemplateName: String = ""
     @State private var generatedPoster: UIImage?
     @State private var showPosterSheet: Bool = false
 
@@ -25,24 +27,27 @@ struct TrainView: View {
                 AppTheme.bg.ignoresSafeArea()
 
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 16) {
+                    VStack(spacing: 14) {
                         sessionSummaryBar
 
                         if store.restSecondsRemaining > 0 {
                             restTimerBar
                         }
 
-                        if !store.latestCoachFeedback.isEmpty {
-                            compactCoachToast
-                        }
+                        aiCoachLiveCard
 
                         // Exercise-grouped set tables
                         ForEach(store.groupedActiveExercises, id: \.name) { group in
-                            exerciseCard(name: group.name, muscle: group.primary, sets: group.sets)
+                            exerciseCard(
+                                name: group.name,
+                                muscle: group.primary,
+                                supersetId: group.supersetId,
+                                sets: group.sets
+                            )
                         }
 
-                        // Clean bottom actions
-                        HStack(spacing: 12) {
+                        // Clean bottom actions (Add Exercise / Save Template / AI Voice)
+                        HStack(spacing: 10) {
                             Button {
                                 showAddExerciseSheet = true
                             } label: {
@@ -50,7 +55,20 @@ struct TrainView: View {
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(AppTheme.textPrimary)
                                     .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 14)
+                                    .padding(.vertical, 13)
+                                    .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.card))
+                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppTheme.border, lineWidth: 0.7))
+                            }
+
+                            Button {
+                                newTemplateName = store.todayPlan.title
+                                showSaveTemplateSheet = true
+                            } label: {
+                                Image(systemName: "square.and.arrow.down")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.accentBright)
+                                    .frame(width: 48)
+                                    .padding(.vertical, 13)
                                     .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.card))
                                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppTheme.border, lineWidth: 0.7))
                             }
@@ -58,26 +76,33 @@ struct TrainView: View {
                             Button {
                                 store.isVoiceSheetPresented = true
                             } label: {
-                                Label("语音记组", systemImage: "mic")
+                                Label("语音记组", systemImage: "mic.fill")
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(AppTheme.inkInverse)
-                                    .frame(width: 124)
-                                    .padding(.vertical, 14)
-                                    .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.ink))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 118)
+                                    .padding(.vertical, 13)
+                                    .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.accentBright))
                             }
                         }
                         .padding(.top, 4)
                     }
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 16)
                     .padding(.top, 10)
                     .padding(.bottom, 40)
                 }
             }
-            .navigationTitle("训练记录")
+            .navigationTitle(store.todayPlan.isRescueMode ? "12 分钟急救恢复" : "训练记录")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     HStack(spacing: 14) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "chevron.down")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(AppTheme.textPrimary)
+                        }
                         Button {
                             showTemplatesSheet = true
                         } label: {
@@ -85,7 +110,7 @@ struct TrainView: View {
                                 .foregroundStyle(AppTheme.textPrimary)
                         }
                         Button {
-                            plateCalcWeight = store.activeWorkoutSets.first?.weightKg ?? 60
+                            plateCalcWeight = store.activeWorkoutSets.first?.weightKg ?? 62.5
                             showPlateCalculator = true
                         } label: {
                             Image(systemName: "scalemass")
@@ -98,8 +123,8 @@ struct TrainView: View {
                         generatedPoster = store.finishActiveWorkout()
                         showPosterSheet = true
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.accent)
+                    .font(.subheadline.bold())
+                    .foregroundStyle(AppTheme.accentBright)
                 }
             }
             .sheet(item: $editingSet) { set in
@@ -136,6 +161,29 @@ struct TrainView: View {
                     .environmentObject(store)
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showSaveTemplateSheet) {
+                NavigationStack {
+                    Form {
+                        Section("存为个人模版") {
+                            TextField("模版名称", text: $newTemplateName)
+                        }
+                    }
+                    .navigationTitle("保存模版")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) { Button("取消") { showSaveTemplateSheet = false } }
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("保存") {
+                                store.saveCurrentWorkoutAsTemplate(title: newTemplateName)
+                                showSaveTemplateSheet = false
+                            }
+                            .disabled(newTemplateName.trimmingCharacters(in: .whitespaces).isEmpty)
+                            .fontWeight(.semibold)
+                        }
+                    }
+                }
+                .presentationDetents([.medium])
             }
             .sheet(isPresented: Binding(
                 get: { historyExerciseName != nil },
@@ -178,7 +226,7 @@ struct TrainView: View {
                         .foregroundStyle(AppTheme.textSecondary)
                     Text("\(Int(store.activeSessionVolumeKg)) kg")
                         .font(.subheadline.bold().monospacedDigit())
-                        .foregroundStyle(AppTheme.textPrimary)
+                        .foregroundStyle(AppTheme.accentBright)
                 }
                 Divider().frame(height: 22)
                 VStack(alignment: .leading, spacing: 2) {
@@ -207,11 +255,11 @@ struct TrainView: View {
         .padding(.horizontal, 4)
     }
 
-    // MARK: - Adjustable Rest Timer Bar (XunJi signature)
+    // MARK: - Adjustable Rest Timer Bar
     private var restTimerBar: some View {
         HStack(spacing: 10) {
             Image(systemName: "timer")
-                .foregroundStyle(AppTheme.accent)
+                .foregroundStyle(AppTheme.accentBright)
             Text("组间休息 \(formatTimer(store.restSecondsRemaining))")
                 .font(.subheadline.bold().monospacedDigit())
                 .foregroundStyle(AppTheme.textPrimary)
@@ -229,10 +277,10 @@ struct TrainView: View {
                 store.startRestTimer(seconds: store.restSecondsRemaining + 15)
             }
             .font(.caption.bold())
-            .foregroundStyle(AppTheme.accent)
+            .foregroundStyle(AppTheme.accentBright)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(Capsule().fill(AppTheme.accent.opacity(0.12)))
+            .background(Capsule().fill(AppTheme.accentBright.opacity(0.12)))
 
             Button {
                 store.stopRestTimer()
@@ -247,45 +295,82 @@ struct TrainView: View {
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(AppTheme.card)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppTheme.accent.opacity(0.35), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppTheme.accentBright.opacity(0.35), lineWidth: 1))
         )
     }
 
-    // MARK: - Subtle 1-2 Line AI Encouragement Strip
-    private var compactCoachToast: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "sparkles")
-                .font(.caption)
-                .foregroundStyle(AppTheme.accent)
-                .padding(.top, 3)
+    // MARK: - Full Non-Truncated AI Coach Card + 1-Tap 3-Persona Switcher
+    private var aiCoachLiveCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles")
+                    .font(.caption.bold())
+                    .foregroundStyle(AppTheme.accentBright)
+                Text("AI 实时私教")
+                    .font(.caption.bold())
+                    .foregroundStyle(AppTheme.textPrimary)
 
-            Text(store.latestCoachFeedback)
-                .font(.caption)
-                .foregroundStyle(AppTheme.textPrimary)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer()
 
-            Button {
-                store.voiceCoach.speak(store.latestCoachFeedback, persona: store.selectedPersona, enabled: true)
-            } label: {
-                Image(systemName: "speaker.wave.2")
+                // Quick 3-Persona Switcher Pills
+                HStack(spacing: 4) {
+                    ForEach(CoachPersona.allCases) { p in
+                        let active = store.selectedPersona == p
+                        Button {
+                            store.selectedPersona = p
+                            store.saveToDisk()
+                            store.refreshCoachFeedbackForCurrentPersona()
+                        } label: {
+                            Text(shortPersonaName(p))
+                                .font(.system(size: 10, weight: active ? .bold : .medium))
+                                .foregroundStyle(active ? .white : AppTheme.textSecondary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3.5)
+                                .background(Capsule().fill(active ? AppTheme.accentBright : AppTheme.cardElevated))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                if !store.latestCoachFeedback.isEmpty {
+                    Button {
+                        store.voiceCoach.speak(store.latestCoachFeedback, persona: store.selectedPersona, enabled: true)
+                    } label: {
+                        Image(systemName: store.voiceCoach.isSpeaking ? "speaker.wave.3.fill" : "speaker.wave.2")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.accentBright)
+                    }
+                }
+            }
+
+            if store.latestCoachFeedback.isEmpty {
+                Text("勾选任意完成组或点击底部「语音记组」，智谱 GLM-4 将流式生成情绪鼓励与下组建议。")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
+                    .lineSpacing(3)
+            } else {
+                Text(store.latestCoachFeedback)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(AppTheme.card)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppTheme.border, lineWidth: 0.6))
-        )
+        .glassCard(cornerRadius: 16, padding: 14)
     }
 
-    // MARK: - XunJi-style Exercise Card with Set Tags & History Tap
-    private func exerciseCard(name: String, muscle: MuscleGroup, sets: [WorkoutSetLog]) -> some View {
+    private func shortPersonaName(_ p: CoachPersona) -> String {
+        switch p {
+        case .hypeBro: return "热血"
+        case .warmCheer: return "温柔"
+        case .sciencePro: return "硬核"
+        }
+    }
+
+    // MARK: - XunJi-style Exercise Card (Superset Bar + ••• Menu + Set Tags + History)
+    private func exerciseCard(name: String, muscle: MuscleGroup, supersetId: String?, sets: [WorkoutSetLog]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(spacing: 8) {
                 Button {
                     historyExerciseName = name
                 } label: {
@@ -295,24 +380,63 @@ struct TrainView: View {
                             .foregroundStyle(AppTheme.textPrimary)
                         Text(muscle.rawValue)
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(AppTheme.accent)
+                            .foregroundStyle(AppTheme.accentBright)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
-                            .background(Capsule().fill(AppTheme.accent.opacity(0.10)))
-                        Image(systemName: "clock.arrow.circlepath")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textTertiary)
+                            .background(Capsule().fill(AppTheme.accentBright.opacity(0.10)))
+                        if let supersetId {
+                            Text(supersetId)
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(AppTheme.macroCarbs))
+                        }
                     }
                 }
+                .buttonStyle(.plain)
+
                 Spacer()
+
+                // XunJi Exercise Quick Menu (Auto Warmup / Superset / History / Remove)
+                Menu {
+                    Button {
+                        store.insertAutoWarmupSets(for: name)
+                    } label: {
+                        Label("一键生成渐进热身组 (W)", systemImage: "flame")
+                    }
+                    Button {
+                        store.toggleSuperset(for: name)
+                    } label: {
+                        Label(supersetId == nil ? "标记为超级组 (S)" : "取消超级组标记", systemImage: "link")
+                    }
+                    Button {
+                        historyExerciseName = name
+                    } label: {
+                        Label("历史记录与 %1RM 负荷表", systemImage: "clock.arrow.circlepath")
+                    }
+                    Divider()
+                    Button(role: .destructive) {
+                        store.removeExercise(named: name)
+                    } label: {
+                        Label("移出本次训练", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.caption.bold())
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .frame(width: 28, height: 28)
+                        .background(Circle().fill(AppTheme.cardElevated))
+                }
+
                 Button {
                     store.addEmptySet(to: name)
                 } label: {
                     Image(systemName: "plus")
                         .font(.caption.bold())
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.accentBright)
                         .frame(width: 28, height: 28)
-                        .background(Circle().fill(AppTheme.cardElevated))
+                        .background(Circle().fill(AppTheme.accentBright.opacity(0.12)))
                 }
             }
 
@@ -331,7 +455,6 @@ struct TrainView: View {
             VStack(spacing: 8) {
                 ForEach(Array(sets.enumerated()), id: \.element.id) { idx, set in
                     HStack {
-                        // Tappable Set Tag / Number (cycles W / Normal / D / F)
                         Button {
                             store.cycleSetTag(id: set.id)
                         } label: {
@@ -365,7 +488,7 @@ struct TrainView: View {
                                         .foregroundStyle(.white)
                                         .padding(.horizontal, 4)
                                         .padding(.vertical, 1)
-                                        .background(Capsule().fill(AppTheme.accent))
+                                        .background(Capsule().fill(AppTheme.accentBright))
                                 }
                             }
                             .frame(maxWidth: .infinity)
@@ -391,7 +514,7 @@ struct TrainView: View {
                         } label: {
                             Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
                                 .font(.title3)
-                                .foregroundStyle(set.isCompleted ? AppTheme.accent : AppTheme.textTertiary)
+                                .foregroundStyle(set.isCompleted ? AppTheme.accentBright : AppTheme.textTertiary)
                                 .frame(width: 34, height: 32)
                         }
                     }
@@ -399,14 +522,18 @@ struct TrainView: View {
                 }
             }
         }
-        .glassCard(cornerRadius: 18, padding: 16)
+        .glassCard(
+            cornerRadius: 18,
+            padding: 16,
+            highlightBorder: supersetId != nil ? AppTheme.macroCarbs.opacity(0.55) : nil
+        )
     }
 
     private func tagColor(_ tag: SetTag, completed: Bool) -> Color {
         switch tag {
-        case .normal: return completed ? AppTheme.accent : AppTheme.textSecondary
+        case .normal: return completed ? AppTheme.accentBright : AppTheme.textSecondary
         case .warmup: return AppTheme.amber
-        case .drop: return AppTheme.accent
+        case .drop: return AppTheme.accentBright
         case .failure: return AppTheme.coral
         }
     }
@@ -420,7 +547,7 @@ struct TrainView: View {
     }
 }
 
-// MARK: - Exercise Personal History & PR Sheet
+// MARK: - Exercise Personal History, PR & %1RM Load Table Sheet
 struct ExerciseHistorySheet: View {
     @EnvironmentObject var store: AppStore
     let exerciseName: String
@@ -449,7 +576,7 @@ struct ExerciseHistorySheet: View {
                                     .foregroundStyle(AppTheme.textSecondary)
                                 Text("\(String(format: "%.1f", best1RM)) kg")
                                     .font(.title2.bold())
-                                    .foregroundStyle(AppTheme.accent)
+                                    .foregroundStyle(AppTheme.accentBright)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .glassCard(cornerRadius: 16, padding: 14)
@@ -464,6 +591,31 @@ struct ExerciseHistorySheet: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .glassCard(cornerRadius: 16, padding: 14)
+                        }
+
+                        if best1RM > 0 {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("%1RM 训练重量速查")
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(AppTheme.textPrimary)
+                                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                                    ForEach(WorkoutSetLog.percentageTable(for: best1RM).prefix(6), id: \.percent) { row in
+                                        HStack {
+                                            Text("\(row.percent)%")
+                                                .font(.caption.bold())
+                                                .foregroundStyle(AppTheme.accentBright)
+                                            Spacer()
+                                            Text("\(String(format: "%.1f", row.weightKg).replacingOccurrences(of: ".0", with: ""))kg · \(row.repsHint)")
+                                                .font(.caption2.monospacedDigit())
+                                                .foregroundStyle(AppTheme.textSecondary)
+                                        }
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 7)
+                                        .background(RoundedRectangle(cornerRadius: 8).fill(AppTheme.cardElevated))
+                                    }
+                                }
+                            }
+                            .glassCard(cornerRadius: 18, padding: 16)
                         }
 
                         VStack(alignment: .leading, spacing: 10) {
@@ -490,7 +642,7 @@ struct ExerciseHistorySheet: View {
                                         VStack(alignment: .trailing, spacing: 2) {
                                             Text("\(String(format: "%.1f", row.bestSet.weightKg).replacingOccurrences(of: ".0", with: ""))kg × \(row.bestSet.reps)")
                                                 .font(.subheadline.bold())
-                                                .foregroundStyle(AppTheme.accent)
+                                                .foregroundStyle(AppTheme.accentBright)
                                             Text("1RM \(String(format: "%.1f", row.bestSet.estimated1RM))kg")
                                                 .font(.caption2)
                                                 .foregroundStyle(AppTheme.textSecondary)
@@ -517,7 +669,7 @@ struct ExerciseHistorySheet: View {
     }
 }
 
-// MARK: - Edit Set Sheet (Weight / Reps / RPE / SetTag / Plate Calc / Delete)
+// MARK: - Edit Set Sheet
 struct EditSetSheet: View {
     let set: WorkoutSetLog
     let onSave: (Double, Int, Double, SetTag) -> Void
@@ -565,13 +717,13 @@ struct EditSetSheet: View {
                             onOpenPlateCalc(weight)
                         } label: {
                             Label("查看杠铃配片方案", systemImage: "scalemass")
-                                .foregroundStyle(AppTheme.accent)
+                                .foregroundStyle(AppTheme.accentBright)
                         }
                     }
                 }
                 Section("体感强度 RPE \(String(format: "%.1f", rpe))") {
                     Slider(value: $rpe, in: 6.0...10.0, step: 0.5)
-                        .tint(AppTheme.accent)
+                        .tint(AppTheme.accentBright)
                 }
                 Section {
                     Button("删除此组", role: .destructive) {
@@ -583,9 +735,7 @@ struct EditSetSheet: View {
             .navigationTitle(set.exerciseName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("取消") { dismiss() }
-                }
+                ToolbarItem(placement: .topBarLeading) { Button("取消") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("保存") {
                         onSave(weight, reps, rpe, tag)
@@ -598,7 +748,7 @@ struct EditSetSheet: View {
     }
 }
 
-// MARK: - Searchable & Region-Filtered Exercise Library + Custom Exercise
+// MARK: - Searchable & Region-Filtered Exercise Library + Custom Exercise Sheet
 struct AddExerciseSheet: View {
     let onSelect: (ExerciseTemplate) -> Void
     let onAddCustom: (String, MuscleGroup, Double, Int) -> Void
@@ -625,7 +775,6 @@ struct AddExerciseSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Region Filter Chips
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         regionChip(title: "全部", region: nil)
@@ -654,7 +803,7 @@ struct AddExerciseSheet: View {
                                 }
                                 Spacer()
                                 Image(systemName: "plus.circle")
-                                    .foregroundStyle(AppTheme.accent)
+                                    .foregroundStyle(AppTheme.accentBright)
                             }
                         }
                     }
@@ -664,7 +813,7 @@ struct AddExerciseSheet: View {
                             showCustomForm = true
                         } label: {
                             Label("自定义新动作", systemImage: "plus.square.dashed")
-                                .foregroundStyle(AppTheme.accent)
+                                .foregroundStyle(AppTheme.accentBright)
                         }
                     }
                 }
@@ -673,9 +822,7 @@ struct AddExerciseSheet: View {
             .navigationTitle("动作库")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { dismiss() }
-                }
+                ToolbarItem(placement: .topBarTrailing) { Button("关闭") { dismiss() } }
             }
             .sheet(isPresented: $showCustomForm) {
                 NavigationStack {
@@ -694,9 +841,7 @@ struct AddExerciseSheet: View {
                     .navigationTitle("新建动作")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button("取消") { showCustomForm = false }
-                        }
+                        ToolbarItem(placement: .topBarLeading) { Button("取消") { showCustomForm = false } }
                         ToolbarItem(placement: .topBarTrailing) {
                             Button("添加") {
                                 onAddCustom(customName, customMuscle, customWeight, customReps)
@@ -719,10 +864,10 @@ struct AddExerciseSheet: View {
         } label: {
             Text(title)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(active ? AppTheme.inkInverse : AppTheme.textPrimary)
+                .foregroundStyle(active ? .white : AppTheme.textPrimary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(Capsule().fill(active ? AppTheme.ink : AppTheme.card))
+                .background(Capsule().fill(active ? AppTheme.accentBright : AppTheme.card))
                 .overlay(Capsule().stroke(AppTheme.border, lineWidth: 0.6))
         }
     }
@@ -742,35 +887,34 @@ struct PosterPreviewSheet: View {
                         .resizable()
                         .scaledToFit()
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .shadow(color: .black.opacity(0.10), radius: 14, y: 6)
                         .padding(.horizontal)
 
                     if let tip = savedTip {
                         Text(tip)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.accent)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.accentBright)
                     }
 
                     Button {
                         UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
-                        savedTip = "已保存至相册"
+                        savedTip = "已保存至系统相册"
                     } label: {
-                        Text("保存训练卡片")
+                        Text("保存训练战报卡")
                             .font(.subheadline.bold())
-                            .foregroundStyle(AppTheme.inkInverse)
+                            .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.ink))
+                            .background(RoundedRectangle(cornerRadius: 14).fill(AppTheme.accentBright))
                     }
                     .padding(.horizontal)
                 }
                 .padding(.vertical)
             }
-            .navigationTitle("训练完成")
+            .navigationTitle("训练完成 · 战报")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("完成") { dismiss() }
-                }
+                ToolbarItem(placement: .topBarTrailing) { Button("完成") { dismiss() } }
             }
         }
     }

@@ -1,10 +1,14 @@
 import SwiftUI
 
-/// XunJi-style Training Split Template Library (PPL / Upper-Lower).
+/// XunJi-style Training Split Template Library (Personal + Official PPL / Upper-Lower).
 struct WorkoutTemplatesSheet: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
     var switchToTrainTab: Bool = false
+
+    private var allTemplates: [WorkoutTemplatePreset] {
+        store.personalTemplates + SampleData.officialTemplates
+    }
 
     var body: some View {
         NavigationStack {
@@ -13,7 +17,7 @@ struct WorkoutTemplatesSheet: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 14) {
-                        ForEach(SampleData.workoutTemplates) { template in
+                        ForEach(allTemplates) { template in
                             VStack(alignment: .leading, spacing: 12) {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 3) {
@@ -23,10 +27,10 @@ struct WorkoutTemplatesSheet: View {
                                                 .foregroundStyle(AppTheme.textPrimary)
                                             Text(template.tag)
                                                 .font(.caption2.weight(.semibold))
-                                                .foregroundStyle(AppTheme.accent)
+                                                .foregroundStyle(AppTheme.accentBright)
                                                 .padding(.horizontal, 7)
                                                 .padding(.vertical, 2)
-                                                .background(Capsule().fill(AppTheme.accent.opacity(0.12)))
+                                                .background(Capsule().fill(AppTheme.accentBright.opacity(0.12)))
                                         }
                                         Text("\(template.exercises.count) 个动作 · 约 \(template.estimatedMinutes) 分钟")
                                             .font(.caption)
@@ -36,7 +40,7 @@ struct WorkoutTemplatesSheet: View {
                                 }
 
                                 VStack(alignment: .leading, spacing: 6) {
-                                    ForEach(Array(template.exercises.enumerated()), id: \.offset) { _, item in
+                                    ForEach(template.exercises) { item in
                                         HStack {
                                             Text(item.name)
                                                 .font(.subheadline)
@@ -50,18 +54,15 @@ struct WorkoutTemplatesSheet: View {
                                 }
 
                                 Button {
-                                    store.applyWorkoutTemplate(template)
-                                    if switchToTrainTab {
-                                        store.selectedTab = 1
-                                    }
+                                    store.applyWorkoutTemplate(template, openLogger: switchToTrainTab)
                                     dismiss()
                                 } label: {
                                     Text("载入此模板开练")
                                         .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(AppTheme.inkInverse)
+                                        .foregroundStyle(.white)
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 11)
-                                        .background(RoundedRectangle(cornerRadius: 12).fill(AppTheme.ink))
+                                        .background(RoundedRectangle(cornerRadius: 12).fill(AppTheme.accentBright))
                                 }
                             }
                             .glassCard(cornerRadius: 18, padding: 16)
@@ -70,7 +71,7 @@ struct WorkoutTemplatesSheet: View {
                     .padding(18)
                 }
             }
-            .navigationTitle("经典分化模板")
+            .navigationTitle("分化训练模版")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -38,6 +38,24 @@ struct NutritionTargets: Codable {
     var proteinG: Double = 145
     var carbsG: Double = 250
     var fatG: Double = 65
+    var waterMl: Int = 2200
+
+    init(calories: Int = 2250, proteinG: Double = 145, carbsG: Double = 250, fatG: Double = 65, waterMl: Int = 2200) {
+        self.calories = calories
+        self.proteinG = proteinG
+        self.carbsG = carbsG
+        self.fatG = fatG
+        self.waterMl = waterMl
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        calories = try c.decodeIfPresent(Int.self, forKey: .calories) ?? 2250
+        proteinG = try c.decodeIfPresent(Double.self, forKey: .proteinG) ?? 145
+        carbsG = try c.decodeIfPresent(Double.self, forKey: .carbsG) ?? 250
+        fatG = try c.decodeIfPresent(Double.self, forKey: .fatG) ?? 65
+        waterMl = try c.decodeIfPresent(Int.self, forKey: .waterMl) ?? 2200
+    }
 }
 
 struct GapFillerSuggestion: Identifiable, Codable, Hashable {

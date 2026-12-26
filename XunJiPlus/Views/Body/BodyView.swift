@@ -22,18 +22,14 @@ enum StatsRange: String, CaseIterable, Identifiable {
     }
 }
 
-enum BodySubTab: String, CaseIterable {
-    case history = "历史"
-    case stats = "统计"
-}
-
-/// XunJi-style Dual-Tab "历史 | 统计" Analytics, Calendar, 19-Muscle Heatmap & Body Measurements.
+/// Tab 1 ("统计"): 19-Subdivision Anatomical Muscle Heatmap, Weekly Sets Comparison,
+/// Big-3 (SBD) Strength Rating, Multi-Exercise 1RM Curve, Weight Curve & AI Body Diagnosis.
 struct BodyView: View {
     @EnvironmentObject var store: AppStore
 
-    @State private var subTab: BodySubTab = .stats
     @State private var selectedRange: StatsRange = .week
     @State private var selectedMuscle: MuscleGroup = .midChest
+    @State private var selectedExerciseForCurve: String = "杠铃卧推"
     @State private var showWeightLogSheet: Bool = false
     @State private var showDiagnosisSheet: Bool = false
 
@@ -52,41 +48,74 @@ struct BodyView: View {
         return f
     }()
 
-    private let fullDateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "M月d日 · EEEE"
-        f.locale = Locale(identifier: "zh_CN")
-        return f
-    }()
-
     var body: some View {
         NavigationStack {
             ZStack {
                 AppTheme.bg.ignoresSafeArea()
 
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 18) {
-                        // XunJi Signature Top "历史 | 统计" Underline Switcher
-                        topModeSwitcher
+                    VStack(spacing: 16) {
+                        Picker("统计周期", selection: $selectedRange) {
+                            ForEach(StatsRange.allCases) { r in
+                                Text(r.rawValue).tag(r)
+                            }
+                        }
+                        .pickerStyle(.segmented)
 
-                        if subTab == .stats {
-                            statsContent
-                        } else {
-                            historyContent
+                        // 19-Subdivision Anatomical Muscle Heatmap (#2)
+                        MuscleHeatmapView(
+                            statuses: store.muscleRecoveryStatuses(rangeDays: selectedRange.days),
+                            rangeTitle: selectedRange.caption,
+                            selectedMuscle: $selectedMuscle
+                        )
+
+                        // XunJi Signature Weekly Sets Comparison
+                        WeeklySetsComparisonCard(comparisons: store.weeklyRegionSetComparisons())
+
+                        // XunJi Big-3 (SBD) Strength Total & Bodyweight Ratio Rating
+                        sbdStrengthCard
+
+                        // Multi-Exercise 1RM Progression Curve
+                        exercise1RMProgressionSection
+
+                        // Body Weight Curve
+                        SmoothTrendChart(
+                            title: "体重趋势",
+                            subtitle: "近 4 周记录",
+                            unit: "kg",
+                            values: store.bodyMetrics.map(\.weightKg),
+                            labels: store.bodyMetrics.map { dateFormatter.string(from: $0.date) },
+                            accentColor: AppTheme.ink
+                        )
+
+                        // Body Measurements Snapshot
+                        bodyMeasurementsCard
+
+                        // AI Periodic Body Diagnosis
+                        Button {
+                            showDiagnosisSheet = true
+                            Task { await store.refreshBodyDiagnosis() }
+                        } label: {
+                            HStack {
+                                Label("AI 阶段体测分析", systemImage: "sparkles")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.accentBright)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.textTertiary)
+                            }
+                            .glassCard(cornerRadius: 16, padding: 16)
                         }
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 16)
                     .padding(.top, 8)
-                    .padding(.bottom, 40)
+                    .padding(.bottom, 110)
                 }
             }
+            .navigationTitle("数据统计")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text(subTab == .stats ? "数据统计" : "训练历史")
-                        .font(.headline)
-                        .foregroundStyle(AppTheme.textPrimary)
-                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         let m = store.latestBodyMetric
@@ -102,7 +131,7 @@ struct BodyView: View {
                     } label: {
                         Text("记数据")
                             .font(.subheadline)
-                            .foregroundStyle(AppTheme.accent)
+                            .foregroundStyle(AppTheme.accentBright)
                     }
                 }
             }
@@ -119,143 +148,92 @@ struct BodyView: View {
         }
     }
 
-    // MARK: - Top "历史 | 统计" Underline Switcher
-    private var topModeSwitcher: some View {
-        HStack(spacing: 40) {
-            ForEach(BodySubTab.allCases, id: \.self) { tab in
-                let active = subTab == tab
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        subTab = tab
-                    }
-                } label: {
-                    VStack(spacing: 6) {
-                        Text(tab.rawValue)
-                            .font(.subheadline.weight(active ? .bold : .medium))
-                            .foregroundStyle(active ? AppTheme.textPrimary : AppTheme.textSecondary)
-                        RoundedRectangle(cornerRadius: 1.5)
-                            .fill(active ? AppTheme.accent : Color.clear)
-                            .frame(width: 24, height: 3)
-                    }
+    // MARK: - Big-3 (SBD) Strength Total & Rating Card
+    private var sbdStrengthCard: some View {
+        let sbd = store.sbdSummary
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("三大项力量评级")
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.textPrimary)
+                    Text("SBD 估算 1RM 总和 · \(String(format: "%.2f", sbd.bwRatio))× 体重")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
                 }
+                Spacer()
+                Text(sbd.level)
+                    .font(.caption.bold())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(AppTheme.accentBright))
             }
+
+            HStack(spacing: 10) {
+                sbdPill(title: "卧推", value: sbd.bench)
+                sbdPill(title: "深蹲", value: sbd.squat)
+                sbdPill(title: "硬拉", value: sbd.deadlift)
+                sbdPill(title: "总和", value: sbd.total, highlight: true)
+            }
+        }
+        .glassCard(cornerRadius: 20, padding: 18)
+    }
+
+    private func sbdPill(title: String, value: Double, highlight: Bool = false) -> some View {
+        VStack(spacing: 4) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(highlight ? AppTheme.accentBright : AppTheme.textSecondary)
+            Text("\(Int(value.rounded()))")
+                .font(.subheadline.bold().monospacedDigit())
+                .foregroundStyle(highlight ? AppTheme.accentBright : AppTheme.textPrimary)
+            Text("kg")
+                .font(.system(size: 9))
+                .foregroundStyle(AppTheme.textTertiary)
         }
         .frame(maxWidth: .infinity)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(highlight ? AppTheme.accentBright.opacity(0.10) : AppTheme.cardElevated)
+        )
     }
 
-    // MARK: - Stats Mode
-    @ViewBuilder
-    private var statsContent: some View {
-        Picker("统计周期", selection: $selectedRange) {
-            ForEach(StatsRange.allCases) { r in
-                Text(r.rawValue).tag(r)
-            }
-        }
-        .pickerStyle(.segmented)
+    // MARK: - Multi-Exercise Switchable 1RM Progression Chart
+    private var exercise1RMProgressionSection: some View {
+        let exercises = store.trackedExerciseNames
+        let activeName = exercises.contains(selectedExerciseForCurve) ? selectedExerciseForCurve : (exercises.first ?? "杠铃卧推")
+        let pts = store.progressionPoints(for: activeName)
 
-        // 19-Subdivision Anatomical Muscle Heatmap (#2)
-        MuscleHeatmapView(
-            statuses: store.muscleRecoveryStatuses(rangeDays: selectedRange.days),
-            rangeTitle: selectedRange.caption,
-            selectedMuscle: $selectedMuscle
-        )
-
-        // XunJi Signature "组数对比" (Last Week vs This Week)
-        WeeklySetsComparisonCard(comparisons: store.weeklyRegionSetComparisons())
-
-        // Weight & Bench 1RM Curves
-        SmoothTrendChart(
-            title: "体重趋势",
-            subtitle: "近 4 周记录",
-            unit: "kg",
-            values: store.bodyMetrics.map(\.weightKg),
-            labels: store.bodyMetrics.map { dateFormatter.string(from: $0.date) },
-            accentColor: AppTheme.ink
-        )
-
-        let benchPts = store.benchProgressionPoints()
-        SmoothTrendChart(
-            title: "卧推估算 1RM",
-            subtitle: "力量进阶曲线",
-            unit: "kg",
-            values: benchPts.map(\.1),
-            labels: benchPts.map { dateFormatter.string(from: $0.0) },
-            accentColor: AppTheme.accent
-        )
-
-        Button {
-            showDiagnosisSheet = true
-            Task { await store.refreshBodyDiagnosis() }
-        } label: {
-            HStack {
-                Label("AI 阶段体测分析", systemImage: "sparkles")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textTertiary)
-            }
-            .glassCard(cornerRadius: 16, padding: 16)
-        }
-    }
-
-    // MARK: - History Mode (Calendar + Body Measurements + Session Logs)
-    @ViewBuilder
-    private var historyContent: some View {
-        TrainingCalendarCard(trainedDays: store.trainedDayNumbers(inMonthContaining: Date()))
-
-        bodyMeasurementsCard
-
-        VStack(alignment: .leading, spacing: 12) {
-            Text("近期训练记录")
-                .font(.headline)
-                .foregroundStyle(AppTheme.textPrimary)
-
-            ForEach(store.historicalSessions.sorted(by: { $0.date > $1.date })) { session in
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(session.title)
-                                .font(.subheadline.bold())
-                                .foregroundStyle(AppTheme.textPrimary)
-                            Text(fullDateFormatter.string(from: session.date))
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textSecondary)
+        return VStack(alignment: .leading, spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(exercises.prefix(6), id: \.self) { ex in
+                        let selected = ex == activeName
+                        Button {
+                            selectedExerciseForCurve = ex
+                        } label: {
+                            Text(ex)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(selected ? .white : AppTheme.textSecondary)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 6)
+                                .background(Capsule().fill(selected ? AppTheme.accentBright : AppTheme.card))
                         }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text("\(Int(session.totalVolumeKg)) kg")
-                                .font(.subheadline.bold().monospacedDigit())
-                                .foregroundStyle(AppTheme.accent)
-                            Text("\(session.sets.count) 组 · \(session.durationMinutes) 分钟")
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textSecondary)
-                        }
-                    }
-
-                    Divider().opacity(0.3)
-
-                    let exerciseNames = Array(NSOrderedSet(array: session.sets.map(\.exerciseName))).compactMap { $0 as? String }
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(exerciseNames, id: \.self) { ex in
-                            let exSets = session.sets.filter { $0.exerciseName == ex }
-                            if let best = exSets.max(by: { $0.weightKg < $1.weightKg }) {
-                                HStack {
-                                    Text(ex)
-                                        .font(.caption)
-                                        .foregroundStyle(AppTheme.textPrimary)
-                                    Spacer()
-                                    Text("\(exSets.count)组 · 最高 \(String(format: "%.1f", best.weightKg).replacingOccurrences(of: ".0", with: ""))kg × \(best.reps)")
-                                        .font(.caption2.monospacedDigit())
-                                        .foregroundStyle(AppTheme.textSecondary)
-                                }
-                            }
-                        }
+                        .buttonStyle(.plain)
                     }
                 }
-                .glassCard(cornerRadius: 16, padding: 15)
             }
+
+            SmoothTrendChart(
+                title: "\(activeName) · 估算 1RM",
+                subtitle: "力量进阶曲线",
+                unit: "kg",
+                values: pts.count >= 2 ? pts.map(\.1) : [pts.first?.1 ?? 60, pts.first?.1 ?? 60],
+                labels: pts.count >= 2 ? pts.map { dateFormatter.string(from: $0.0) } : ["起始", "最新"],
+                accentColor: AppTheme.accentBright
+            )
         }
     }
 
@@ -270,7 +248,7 @@ struct BodyView: View {
                 if let fat = m.bodyFatPercent {
                     Text("体脂 \(String(format: "%.1f", fat))%")
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(AppTheme.accent)
+                        .foregroundStyle(AppTheme.accentBright)
                 }
             }
 
@@ -323,9 +301,7 @@ struct BodyView: View {
             .navigationTitle("AI 体测分析")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { showDiagnosisSheet = false }
-                }
+                ToolbarItem(placement: .topBarTrailing) { Button("关闭") { showDiagnosisSheet = false } }
             }
         }
     }
@@ -351,9 +327,7 @@ struct BodyView: View {
             .navigationTitle("记录身体数据")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("取消") { showWeightLogSheet = false }
-                }
+                ToolbarItem(placement: .topBarLeading) { Button("取消") { showWeightLogSheet = false } }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("保存") {
                         store.logBodyMetric(
@@ -372,78 +346,5 @@ struct BodyView: View {
                 }
             }
         }
-    }
-}
-
-/// Minimalist Monthly Workout Check-in Calendar (XunJi History Signature).
-struct TrainingCalendarCard: View {
-    let trainedDays: Set<Int>
-
-    private let weekdays = ["日", "一", "二", "三", "四", "五", "六"]
-    private let cal = Calendar.current
-
-    private var monthTitle: String {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy年M月"
-        return f.string(from: Date())
-    }
-
-    private var todayDay: Int {
-        cal.component(.day, from: Date())
-    }
-
-    private var daysInMonth: Int {
-        cal.range(of: .day, in: .month, for: Date())?.count ?? 30
-    }
-
-    private var firstWeekdayOffset: Int {
-        let comps = cal.dateComponents([.year, .month], from: Date())
-        guard let firstDay = cal.date(from: comps) else { return 0 }
-        return cal.component(.weekday, from: firstDay) - 1
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(monthTitle)
-                    .font(.headline)
-                    .foregroundStyle(AppTheme.textPrimary)
-                Spacer()
-                Text("本月已练 \(trainedDays.count) 天")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(AppTheme.accent)
-            }
-
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
-            LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(weekdays, id: \.self) { w in
-                    Text(w)
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textTertiary)
-                }
-
-                ForEach(0..<firstWeekdayOffset, id: \.self) { _ in
-                    Color.clear.frame(height: 28)
-                }
-
-                ForEach(1...daysInMonth, id: \.self) { day in
-                    let isTrained = trainedDays.contains(day)
-                    let isToday = day == todayDay
-                    VStack(spacing: 2) {
-                        Text("\(day)")
-                            .font(.caption.weight(isToday || isTrained ? .bold : .regular).monospacedDigit())
-                            .foregroundStyle(isToday ? AppTheme.inkInverse : AppTheme.textPrimary)
-                            .frame(width: 26, height: 26)
-                            .background(
-                                Circle().fill(isToday ? AppTheme.ink : Color.clear)
-                            )
-                        Circle()
-                            .fill(isTrained ? AppTheme.accent : Color.clear)
-                            .frame(width: 4, height: 4)
-                    }
-                }
-            }
-        }
-        .glassCard(cornerRadius: 20, padding: 16)
     }
 }

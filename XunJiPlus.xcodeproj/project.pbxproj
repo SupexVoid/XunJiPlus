@@ -33,6 +33,9 @@
 		40A386545478093D714DCABE /* PlateCalculatorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D146B3095CF0C08737D391C3 /* PlateCalculatorSheet.swift */; };
 		4125761D545FA07CD52599BA /* TrainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1F4B204E1FA7A6350BBD22 /* TrainView.swift */; };
 		FF18DCF5751E757C94CBAB9E /* WorkoutTemplatesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BC49AEEAB0CFD2804EDAA4C /* WorkoutTemplatesSheet.swift */; };
+		A10011002200330044005503 /* HistoryCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10011002200330044005502 /* HistoryCalendarView.swift */; };
+		B20011002200330044005503 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20011002200330044005502 /* ProfileView.swift */; };
+		C30011002200330044005503 /* ExerciseLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30011002200330044005502 /* ExerciseLibraryView.swift */; };
 		A6070B9CF28E71610AA267AE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 59DAA59D477A91E75E0468AF /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -64,6 +67,9 @@
 		D146B3095CF0C08737D391C3 /* PlateCalculatorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlateCalculatorSheet.swift; sourceTree = "<group>"; };
 		8A1F4B204E1FA7A6350BBD22 /* TrainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainView.swift; sourceTree = "<group>"; };
 		8BC49AEEAB0CFD2804EDAA4C /* WorkoutTemplatesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTemplatesSheet.swift; sourceTree = "<group>"; };
+		A10011002200330044005502 /* HistoryCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryCalendarView.swift; sourceTree = "<group>"; };
+		B20011002200330044005502 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		C30011002200330044005502 /* ExerciseLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLibraryView.swift; sourceTree = "<group>"; };
 		59DAA59D477A91E75E0468AF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		770C5B730A8FBE3C009C5372 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -173,6 +179,9 @@
 				D5144D5A0A89E5A1088419E0 /* Body */,
 				950A2D373B2809B658DC7F2E /* Components */,
 				894430E9B7E29BE5C5EF9E32 /* Diet */,
+				C30011002200330044005501 /* Exercises */,
+				A10011002200330044005501 /* History */,
+				B20011002200330044005501 /* Profile */,
 				0D7626413CCF860C82715CA5 /* Settings */,
 				4004A57FDF1E3774204D50AA /* Today */,
 				DA384E121819941194CE4634 /* Train */,
@@ -232,6 +241,30 @@
 				8BC49AEEAB0CFD2804EDAA4C /* WorkoutTemplatesSheet.swift */,
 			);
 			path = Train;
+			sourceTree = "<group>";
+		};
+		A10011002200330044005501 /* History */ = {
+			isa = PBXGroup;
+			children = (
+				A10011002200330044005502 /* HistoryCalendarView.swift */,
+			);
+			path = History;
+			sourceTree = "<group>";
+		};
+		B20011002200330044005501 /* Profile */ = {
+			isa = PBXGroup;
+			children = (
+				B20011002200330044005502 /* ProfileView.swift */,
+			);
+			path = Profile;
+			sourceTree = "<group>";
+		};
+		C30011002200330044005501 /* Exercises */ = {
+			isa = PBXGroup;
+			children = (
+				C30011002200330044005502 /* ExerciseLibraryView.swift */,
+			);
+			path = Exercises;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -325,6 +358,9 @@
 				40A386545478093D714DCABE /* PlateCalculatorSheet.swift in Sources */,
 				4125761D545FA07CD52599BA /* TrainView.swift in Sources */,
 				FF18DCF5751E757C94CBAB9E /* WorkoutTemplatesSheet.swift in Sources */,
+				A10011002200330044005503 /* HistoryCalendarView.swift in Sources */,
+				B20011002200330044005503 /* ProfileView.swift in Sources */,
+				C30011002200330044005503 /* ExerciseLibraryView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
