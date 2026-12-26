@@ -170,10 +170,10 @@ struct TodayView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text("\(store.totalCaloriesToday)")
+                            Text(String(store.totalCaloriesToday))
                                 .font(.system(size: 18, weight: .bold).monospacedDigit())
                                 .foregroundStyle(AppTheme.textPrimary)
-                            Text("/ 目标 \(store.nutritionTargets.calories) 大卡")
+                            Text("/ 目标 \(String(store.nutritionTargets.calories)) 大卡")
                                 .font(.system(size: 13))
                                 .foregroundStyle(AppTheme.textSecondary)
                             Spacer()
@@ -298,12 +298,12 @@ struct TodayView: View {
                     .offset(y: -33)
 
                 VStack(spacing: 1) {
-                    Text("\(value)")
+                    Text(String(value))
                         .font(.system(size: 14, weight: .bold).monospacedDigit())
                         .foregroundStyle(AppTheme.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text("\(value) / \(target)")
+                    Text("\(String(value))/\(String(target))")
                         .font(.system(size: 8.5).monospacedDigit())
                         .foregroundStyle(AppTheme.textTertiary)
                         .lineLimit(1)

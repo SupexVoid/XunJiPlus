@@ -355,12 +355,13 @@ final class AppStore: ObservableObject {
             }
 
             let recoveryRatio = min(max(1.0 - fatigueAccumulator, 0.18), 1.0)
+            let recoveryPct = Int((recoveryRatio * 100).rounded())
             let stimulusLevel = min(max(stimulusAccumulator, 0.0), 1.0)
             let advice: String
             if recoveryRatio < 0.50 {
-                advice = "\(muscle.rawValue) 刚承受重点刺激（恢复 \(Int(recoveryRatio * 100))%），建议 48h 内避开大重量，改练下肢或拉类肌群。"
+                advice = "\(muscle.rawValue) 刚承受重点刺激（恢复 \(recoveryPct)%），建议 48h 内避开大重量，改练下肢或拉类肌群。"
             } else if stimulusLevel >= 0.55 {
-                advice = "\(muscle.rawValue) 近 \(rangeDays) 天已完成 \(setCount) 组重点刺激，恢复度 \(Int(recoveryRatio * 100))%，状态良好。"
+                advice = "\(muscle.rawValue) 近 \(rangeDays) 天已完成 \(setCount) 组重点刺激，恢复度 \(recoveryPct)%，状态良好。"
             } else if stimulusLevel >= 0.20 {
                 advice = "\(muscle.rawValue) 近期以协同辅助发力为主，可安排 3–4 组孤立专项强化。"
             } else {
